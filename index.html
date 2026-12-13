@@ -36,7 +36,7 @@ p{margin:0}
 
 .top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.86);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 1px 0 var(--line)}
 .top-in{max-width:1200px;margin:0 auto;padding:0 24px;min-height:52px;display:flex;flex-wrap:wrap;align-items:center;gap:0 32px}
-.brand{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.21;letter-spacing:.228px;white-space:nowrap}
+.brand{color:inherit;text-decoration:none;border-radius:10px;font-family:var(--display);font-size:19px;font-weight:600;line-height:1.21;letter-spacing:.228px;white-space:nowrap}
 .teamsw{order:3;display:flex;gap:2px;padding:2px;border-radius:36px;background:rgba(210,210,215,.64)}
 .teamsw button{border:0;background:transparent;border-radius:9999px;padding:5px 16px;cursor:pointer;font-size:14px;font-weight:500;letter-spacing:-.224px;line-height:1.29;color:rgba(0,0,0,.6);max-width:9.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .teamsw button:hover{color:var(--ink)}
@@ -73,6 +73,20 @@ main{max-width:1200px;margin:0 auto;padding:20px 24px 90px}
 .cap .no{font-size:12px;line-height:1.33;letter-spacing:-.12px;color:var(--ink2);font-variant-numeric:tabular-nums}
 .c-charged .no{color:var(--ink);font-weight:600}
 .rack+.legend{justify-content:center;margin-top:28px}
+body.home .teamsw,body.home nav{display:none}
+.pick-head{display:flex;flex-direction:column;align-items:center;text-align:center;padding:64px 16px 36px}
+.pick-head h1{font-size:64px;line-height:1.06;letter-spacing:-.8px;margin-top:10px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;max-width:920px;width:100%;margin:0 auto}
+.team{border:0;cursor:pointer;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:36px 36px 32px;font:inherit;letter-spacing:inherit;color:inherit}
+.team .tag{font-size:12px;font-weight:600;line-height:1.33;letter-spacing:-.12px;color:var(--ink2)}
+.team .tname{font-family:var(--display);font-size:40px;font-weight:600;line-height:1.1;letter-spacing:0;margin-top:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team .tstat{font-size:17px;line-height:1.47;color:var(--ink2);margin-top:10px}
+.team .tstat b{font-weight:600;color:var(--ink)}
+.team .mini{display:grid;grid-template-columns:repeat(15,8px);gap:8px 6px;margin-top:28px}
+.team .mini .tube{width:8px;height:30px;border-radius:4px}
+.team .go{margin-top:32px;color:var(--link);font-size:17px;line-height:1.24}
+.team:hover .go{text-decoration:underline;text-underline-offset:3px}
+.pick+.hero-foot{margin-top:36px}
 .legend .lg-empty{background:var(--bg);box-shadow:inset 0 0 0 1px var(--axis)}
 .legend .lg-retired{background:transparent;box-shadow:inset 0 0 0 1px var(--axis)}
 .legend b{font-weight:600;color:var(--ink);margin-left:4px;font-variant-numeric:tabular-nums}
@@ -227,6 +241,13 @@ textarea.csv{width:100%;height:160px;font-family:ui-monospace,"SFMono-Regular",M
   .lede{font-size:17px;line-height:1.41;letter-spacing:-.374px;font-family:var(--font)}
   .kicker{font-size:19px}
   .rack{grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 4px;max-width:330px;margin-top:40px}
+  .pick-head{padding:40px 8px 24px}
+  .pick-head h1{font-size:40px;letter-spacing:-.4px}
+  .pick{grid-template-columns:minmax(0,1fr);gap:12px}
+  .team{padding:28px 24px 24px}
+  .team .tname{font-size:32px}
+  .team .mini{margin-top:20px}
+  .team .go{margin-top:24px}
   .tube{width:24px;height:76px;border-radius:12px}
   .foot{padding:0 16px 36px}
   #banner{padding:0 16px}
@@ -243,6 +264,8 @@ textarea.csv{width:100%;height:160px;font-family:ui-monospace,"SFMono-Regular",M
   .btn,.teamsw button,nav a,input,select,.tube{transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s}
   .cap{transition:transform .2s cubic-bezier(.2,.7,.2,1)}
   .cap:hover{transform:translateY(-3px)}
+  .team{transition:transform .25s cubic-bezier(.2,.7,.2,1)}
+  .team:hover{transform:scale(1.012)}
   .view.on>*,#weigh-list>*,#stick-detail>*{animation:enter .55s cubic-bezier(.2,.7,.2,1) both}
   .view.on>*:nth-child(2),#stick-detail>*:nth-child(2){animation-delay:.06s}
   .view.on>*:nth-child(3),#stick-detail>*:nth-child(3){animation-delay:.12s}
@@ -257,7 +280,7 @@ textarea.csv{width:100%;height:160px;font-family:ui-monospace,"SFMono-Regular",M
 <body>
 <header class="top">
   <div class="top-in">
-    <div class="brand">H2GP 氫棒效率系統</div>
+    <a class="brand" href="#home" aria-label="H2GP 氫棒效率系統,回到選擇隊伍">H2GP 氫棒效率系統</a>
     <div class="teamsw" role="group" aria-label="選擇隊伍">
       <button type="button" data-team="A" aria-pressed="true">A 隊</button>
       <button type="button" data-team="B" aria-pressed="false">B 隊</button>
@@ -274,6 +297,16 @@ textarea.csv{width:100%;height:160px;font-family:ui-monospace,"SFMono-Regular",M
 <div id="banner"></div>
 
 <main>
+  <!-- 選擇隊伍 -->
+  <section class="view" id="v-home">
+    <div class="pick-head">
+      <p class="kicker">H2GP 氫棒效率系統</p>
+      <h1>選擇你的隊伍。</h1>
+      <p class="lede">選好後就能輸入秤重,資料會自動儲存並更新到圖表。之後可以從右上角隨時切換隊伍。</p>
+    </div>
+    <div class="pick" id="pick"></div>
+    <div class="hero-foot"><button type="button" class="link" data-demo-toggle>看示範資料</button><span class="demo-tag">示範資料</span></div>
+  </section>
   <!-- 儀表板 -->
   <section class="view" id="v-dashboard">
     <div class="card hero">
@@ -282,7 +315,7 @@ textarea.csv{width:100%;height:160px;font-family:ui-monospace,"SFMono-Regular",M
       <p class="lede" id="dash-lede"></p>
       <div class="rack" id="ch-inv" role="group" aria-label="30 支氫棒目前的含氫量與狀態"></div>
       <div class="legend" id="rack-legend"></div>
-      <div class="hero-foot"><button type="button" class="link" id="demo-btn">看示範資料</button><span class="demo-tag">示範資料</span></div>
+      <div class="hero-foot"><button type="button" class="link" id="demo-btn" data-demo-toggle>看示範資料</button><span class="demo-tag">示範資料</span></div>
       <details class="tbl"><summary>顯示庫存數據表</summary><div class="scroll" id="tb-inv"></div></details>
     </div>
     <div class="card" id="dash-empty" hidden>
@@ -448,6 +481,16 @@ textarea.csv{width:100%;height:160px;font-family:ui-monospace,"SFMono-Regular",M
         </tbody>
       </table></div>
     </div>
+    <div class="card" id="backup-card" hidden>
+      <header><h2>備份與還原</h2><p class="sub">單機模式的資料只存在這台裝置的瀏覽器。下載備份檔可以保存資料,或搬到另一台裝置後還原。</p></header>
+      <div style="display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center">
+        <button type="button" class="btn" id="bk-save">下載備份檔</button>
+        <button type="button" class="btn" id="bk-pick">從備份檔還原</button>
+        <button type="button" class="btn danger" id="bk-go" hidden>確定還原,取代現有資料</button>
+        <input type="file" id="bk-file" accept="application/json,.json" hidden>
+      </div>
+      <div class="formmsg" id="bk-msg" style="margin-top:12px" aria-live="polite"></div>
+    </div>
     <div class="card">
       <header><h2>誰可以輸入</h2></header>
       <p class="sub" id="who-text">資料存在這個頁面的共用資料庫。擁有者從分享選單分享後,具備協作者以上權限的成員可以輸入與修改,其他人只能查看。</p>
@@ -488,7 +531,7 @@ var DEFAULTS={teamA:'A 隊',teamB:'B 隊',capacity:null,healthMin:80,useMin:70};
 var STATUS={charged:'已充氫',used:'已使用',empty:'待充氫',retired:'停用'};
 var KIND={c:'充氫後',u:'使用後'};
 var TYPE={practice:'練習',race:'比賽'};
-var VIEWS=['dashboard','weigh','runs','compare','setup'];
+var VIEWS=['home','dashboard','weigh','runs','compare','setup'];
 
 var state={team:'A',view:'dashboard',demo:false,detail:null,range:'all',
   live:{sticks:{},runs:{},settings:{}},loaded:{sticks:false,runs:false,meta:false},
@@ -768,6 +811,20 @@ function renderDashboard(){
     eff.map(function(r){return [fmtYmd(r.date),TYPE[r.type],r.laps==null?'—':r.laps,f1(r.minutes),f2(r.total),f1(r.lapsPerG),f1(r.minPerG)];}));
 }
 
+/* ---------- team picker ---------- */
+function renderHome(){
+  var ready=isReady();
+  setHtml($('#pick'),TEAMS.map(function(t){
+    var ss=teamSticks(t),st=teamStats(t,'all'),set=D.set;
+    var scale=set.capacity||Math.max.apply(null,ss.map(function(s){return s.content>0?s.content:0;}).concat([0]))||1;
+    var mini=ss.map(function(s,i){
+      var has=s.tare!=null&&s.last&&!s.retired&&s.content>0,h=has?Math.max(.1,Math.min(1,s.content/scale)):0;
+      return '<span class="c-'+s.status+'"><span class="tube"><i style="height:'+(h*100).toFixed(0)+'%;--i:'+i+'"></i></span></span>';}).join('');
+    var stat=!ready?'讀取中…':'<b>'+st.ready+'</b> / 30 支可上場'+(st.ready?' · 可用氫氣 '+f2(st.readyG)+' g':'');
+    return '<button type="button" class="card team" data-pick="'+t+'"><span class="tag">隊伍 '+t+'</span><span class="tname">'+esc(teamName(t))+'</span><span class="tstat">'+stat+'</span><span class="mini" aria-hidden="true">'+mini+'</span><span class="go">進入 \u203A</span></button>';
+  }).join(''));
+}
+
 /* ---------- weigh list ---------- */
 var NEXT_LABEL={tare:'原始重量 (g)',charged:'充氫後重量 (g)',used:'使用後重量 (g)'};
 function buildRows(){
@@ -960,11 +1017,18 @@ function csvRuns(){
     row.push(r.total==null?'':f2(r.total),r.lapsPerG==null?'':f1(r.lapsPerG),r.minPerG==null?'':f1(r.minPerG),r.note);rows.push(row);});
   return csv(rows);
 }
+function saveFile(name,text,type){
+  try{
+    var a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:type}));
+    a.href=u;a.download=name;a.hidden=true;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(u);if(a.parentNode)a.parentNode.removeChild(a);},2000);
+    toast('已匯出 '+name);return true;
+  }catch(e){toast('無法下載檔案');return false;}
+}
 function exportCsv(name,text){
   function fallback(why){$('#x-out').hidden=false;$('#x-out-msg').textContent=why;$('#x-text').value=text.replace(/^﻿/,'');}
   if(!(window.claude&&window.claude.use)){
-    try{var a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},2000);toast('已匯出 '+name);}
-    catch(e){fallback('無法下載檔案,請複製下方內容貼到試算表。');}
+    if(!saveFile(name,text,'text/csv;charset=utf-8'))fallback('無法下載檔案,請複製下方內容貼到試算表。');
     return;
   }
   var use=window.claude.use('downloads');
@@ -1037,6 +1101,8 @@ function localDb(){
     onSnapshot:function(cb){var f=function(){cb(snapDoc(col,id));};subs.push(f);setTimeout(f,0);}};}
   window.addEventListener('storage',function(e){if(e.key===KEY)emit();});
   return {
+    __dump:load,
+    __replace:function(o){try{localStorage.setItem(KEY,JSON.stringify(o));}catch(e){return Promise.reject({code:'quota_exceeded'});}emit();return Promise.resolve();},
     doc:function(p){var a=String(p).split('/');return docRef(a[0],a[1]);},
     collection:function(c){return {
       doc:function(id){return docRef(c,id||uid());},
@@ -1080,6 +1146,7 @@ function schedule(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;ren
 function render(){
   D=derive(currentData());
   document.body.classList.toggle('demo',state.demo);
+  document.body.classList.toggle('home',state.view==='home');
   $$('.teamsw button').forEach(function(b){var t=b.dataset.team;b.textContent=teamName(t);b.setAttribute('aria-pressed',String(t===state.team));});
   $$('nav a').forEach(function(a){if(a.getAttribute('href')==='#'+state.view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   VIEWS.forEach(function(v){$('#v-'+v).classList.toggle('on',v===state.view);});
@@ -1090,10 +1157,12 @@ function render(){
   else if(state.conn==='connecting')bn='<div class="note"><span>正在讀取資料…</span></div>';
   else if(state.local&&!state.localSeen)bn='<div class="note"><span><strong>單機模式</strong>:資料只存在這台裝置的瀏覽器,不會和其他裝置同步;清除瀏覽器資料會一併刪除。</span><button type="button" class="btn sm" data-local-ok>知道了</button></div>';
   if($('#banner').dataset.k!==bn){$('#banner').innerHTML=bn;$('#banner').dataset.k=bn;}
-  $('#demo-btn').textContent=state.demo?'關閉示範資料':'看示範資料';
+  $$('[data-demo-toggle]').forEach(function(b){b.textContent=state.demo?'關閉示範資料':'看示範資料';});
+  $('#backup-card').hidden=!state.local||state.demo;
   $('#foot-mode').textContent=state.demo?'目前顯示示範資料':state.local?'單機模式:資料儲存在這台裝置的瀏覽器':state.conn==='ok'?'資料儲存在共用資料庫':'';
   $('#who-text').textContent=state.local?'目前是單機模式:這個頁面不是從 Claude 開啟的,資料只存在這台裝置的瀏覽器,任何用這台裝置開啟頁面的人都能輸入,但不會和其他裝置同步。要多人共用同一份資料,請從 Claude 開啟並分享這個頁面。':'資料存在這個頁面的共用資料庫。擁有者從分享選單分享後,具備協作者以上權限的成員可以輸入與修改,其他人只能查看。';
-  if(state.view==='dashboard')renderDashboard();
+  if(state.view==='home')renderHome();
+  else if(state.view==='dashboard')renderDashboard();
   else if(state.view==='weigh'){
     if(state.detail)renderDetail();
     $('#weigh-list').hidden=!!state.detail;$('#stick-detail').hidden=!state.detail;
@@ -1103,13 +1172,42 @@ function render(){
   else if(state.view==='compare')renderCompare();
   else renderSetup();
 }
-function route(){var h=(location.hash||'').replace('#','');state.view=VIEWS.indexOf(h)>=0?h:'dashboard';if(state.view!=='weigh')state.detail=null;schedule();}
+function route(){var h=(location.hash||'').replace('#','');state.view=VIEWS.indexOf(h)>=0?h:'home';if(state.view!=='weigh')state.detail=null;schedule();}
 function setDemo(on){state.demo=on;state.detail=null;state.setDirty=false;schedule();}
 
 window.addEventListener('hashchange',route);
 var rz=0;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(schedule,150);});
 $$('.teamsw button').forEach(function(b){b.addEventListener('click',function(){state.team=b.dataset.team;state.detail=null;try{localStorage.setItem('h2gp-team',state.team);}catch(e){}schedule();});});
-$('#demo-btn').addEventListener('click',function(){setDemo(!state.demo);});
+$$('[data-demo-toggle]').forEach(function(b){b.addEventListener('click',function(){setDemo(!state.demo);});});
+$('#pick').addEventListener('click',function(e){var b=e.target.closest('[data-pick]');if(!b)return;state.team=b.dataset.pick==='B'?'B':'A';state.detail=null;try{localStorage.setItem('h2gp-team',state.team);}catch(er){}location.hash='dashboard';window.scrollTo(0,0);});
+$('#bk-save').addEventListener('click',function(){
+  var o=db&&db.__dump?db.__dump():{};
+  saveFile('h2gp-backup-'+today()+'.json',JSON.stringify({app:'h2gp',version:1,savedAt:new Date().toISOString(),sticks:o.sticks||{},runs:o.runs||{},settings:(o.meta&&o.meta.settings)||{}},null,1),'application/json');
+});
+var bkPending=null;
+$('#bk-pick').addEventListener('click',function(){$('#bk-file').value='';$('#bk-file').click();});
+$('#bk-file').addEventListener('change',function(e){
+  var f=e.target.files&&e.target.files[0],msg=$('#bk-msg');bkPending=null;$('#bk-go').hidden=true;msg.className='formmsg';
+  if(!f)return;
+  if(f.size>3e6){msg.className='formmsg err';msg.textContent='這個檔案太大,不是本系統的備份檔。';return;}
+  var rd=new FileReader();
+  rd.onerror=function(){msg.className='formmsg err';msg.textContent='無法讀取這個檔案。';};
+  rd.onload=function(){
+    var o=null;try{o=JSON.parse(String(rd.result));}catch(er){}
+    function isObj(x){return x&&typeof x==='object'&&!Array.isArray(x);}
+    if(!isObj(o)||o.app!=='h2gp'||!isObj(o.sticks)||!isObj(o.runs)){msg.className='formmsg err';msg.textContent='這不是本系統的備份檔。';return;}
+    var sticks={},runs={},n=0,m=0;
+    ALL_IDS.forEach(function(id){if(isObj(o.sticks[id])){sticks[id]=o.sticks[id];n++;}});
+    Object.keys(o.runs).slice(0,5000).forEach(function(id){if(/^[A-Za-z0-9_-]{1,40}$/.test(id)&&isObj(o.runs[id])){runs[id]=o.runs[id];m++;}});
+    bkPending={sticks:sticks,runs:runs,meta:{settings:isObj(o.settings)?o.settings:{}}};
+    msg.textContent='備份檔內有 '+n+' 支氫棒的紀錄、'+m+' 筆行駛。還原會取代這台裝置上現有的全部資料。';$('#bk-go').hidden=false;
+  };
+  rd.readAsText(f);
+});
+$('#bk-go').addEventListener('click',function(){
+  var msg=$('#bk-msg');if(!bkPending||!db||!db.__replace)return;
+  db.__replace(bkPending).then(function(){msg.className='formmsg';msg.textContent='已還原備份。';state.setDirty=false;bkPending=null;$('#bk-go').hidden=true;schedule();},function(){msg.className='formmsg err';msg.textContent='還原失敗:瀏覽器的儲存空間不足。';});
+});
 $('#banner').addEventListener('click',function(e){
   if(e.target.closest('[data-demo-off]'))setDemo(false);
   if(e.target.closest('[data-local-ok]')){state.localSeen=true;try{localStorage.setItem('h2gp-local-seen','1');}catch(er){}schedule();}
