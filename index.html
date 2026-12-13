@@ -1558,7 +1558,7 @@ $('#y-form').addEventListener('submit',function(e){
     try{localStorage.setItem('h2gp-sync-url',u);}catch(er){fail('這個瀏覽器無法儲存同步設定。');return;}
     location.reload();
   },function(er){
-    fail(er&&er.code==='not_public'?'這個網址需要登入才能存取。請在部署設定把「誰可以存取」改成「所有人」,再試一次。':er&&er.code==='net'?'連不上這個網址,請檢查網路與網址是否完整。':'試算表回報錯誤,請確認貼上的程式碼完整並已重新部署。');
+    fail(er&&er.code==='not_public'?'這個網址需要登入才能存取。請在部署設定把「誰可以存取」改成「所有人」,再試一次。':er&&er.code==='net'?'連不上這個網址。最常見的原因是部署時「誰可以存取」沒有選「所有人」:到 Apps Script 的「部署」→「管理部署作業」→ 編輯,改成「所有人」後再按一次開始同步。也請確認網路正常、網址完整。':'試算表回報錯誤,請確認貼上的程式碼完整並已重新部署。');
   });
 });
 $('#y-off').addEventListener('click',function(e){
