@@ -503,7 +503,7 @@ textarea.csv{width:100%;height:160px;font-family:ui-monospace,"SFMono-Regular",M
         <div class="formmsg wide" id="y-msg" aria-live="polite"></div>
       </form>
       <div id="y-share" hidden>
-        <p class="sub" style="margin-top:8px">在其他裝置開啟下面的連結並接受,就會連到同一份資料。拿到連結的人都能查看與修改,請只傳給隊員。</p>
+        <p class="sub" id="y-share-sub" style="margin-top:8px"></p>
         <div class="share"><input id="y-link" type="text" readonly aria-label="同步連結"><button type="button" class="btn" id="y-copy">複製連結</button></div>
       </div>
       <div id="y-upload" hidden>
@@ -1300,12 +1300,17 @@ function fillSetup(force){
   $('#s-a').value=s.teamA;$('#s-b').value=s.teamB;$('#s-cap').value=s.capacity==null?'':s.capacity;$('#s-health').value=s.healthMin;$('#s-use').value=s.useMin;
 }
 function renderSync(){
-  var on=!!state.sync,inp=$('#y-url');
-  $('#y-sub').textContent=on?'這台裝置輸入的資料會存到你的 Google 試算表,其他連到同一份試算表的裝置幾秒內就會看到。':'把資料存到一份你自己的 Google 試算表,多台裝置就能共用同一份資料。設定一次即可,步驟在下面。';
+  var on=!!state.sync,inp=$('#y-url'),site=siteSync(),builtIn=on&&state.sync===site;
+  $('#y-sub').textContent=builtIn?'這個網站的資料存在隊伍的 Google 試算表。任何裝置打開這個網站都會看到同一份資料,不需要另外設定。'
+    :on?'這台裝置輸入的資料會存到你的 Google 試算表,其他連到同一份試算表的裝置幾秒內就會看到。'
+    :site?'這台裝置已停止同步,資料只存在這台裝置。按「開始同步」就會接回隊伍的 Google 試算表。'
+    :'把資料存到一份你自己的 Google 試算表,多台裝置就能共用同一份資料。設定一次即可,步驟在下面。';
   if(on&&document.activeElement!==inp)inp.value=state.sync;
+  else if(!on&&site&&!inp.value&&document.activeElement!==inp)inp.value=site;
+  $('#y-share-sub').textContent=builtIn?'把這個網址傳給隊員,打開就會連到同一份資料。知道網址的人都能查看與修改,請只傳給隊員。':'在其他裝置開啟下面的連結並接受,就會連到同一份資料。拿到連結的人都能查看與修改,請只傳給隊員。';
   inp.readOnly=on;$('#y-go').hidden=on;$('#y-off').hidden=!on;
   $('#y-share').hidden=!on;
-  if(on)$('#y-link').value=location.origin+location.pathname+'?sync='+encodeURIComponent(state.sync);
+  if(on)$('#y-link').value=location.origin+location.pathname+(builtIn?'':'?sync='+encodeURIComponent(state.sync));
   var hasLocal=false;try{var lo=JSON.parse(localStorage.getItem('h2gp-data-v1')||'{}');hasLocal=docsOf(lo).length>0;}catch(e){}
   $('#y-upload').hidden=!(on&&state.conn==='ok'&&db&&db.__empty&&db.__empty()&&hasLocal);
 }
@@ -1381,7 +1386,15 @@ function localDb(){
    Reads poll a version number; writes update the local copy first, then POST. */
 var SYNC_RE=/^https:\/\/script\.google\.com\/(a\/macros\/[a-z0-9.-]+|macros)\/s\/[A-Za-z0-9_-]{20,}\/exec$/;
 var DOC_RE=/^(sticks\/[AB]-\d\d|runs\/[A-Za-z0-9_-]{1,40}|meta\/settings)$/;
-function syncUrl(){try{var u=localStorage.getItem('h2gp-sync-url')||'';return SYNC_RE.test(u)?u:'';}catch(e){return '';}}
+/* The published site keeps its data in the team's Google Sheet without any set-up on each device.
+   A device can still stop sync ('h2gp-sync-off') or point at another sheet ('h2gp-sync-url'). */
+var SITE_SYNC={host:'jasonleejr.github.io',url:'https://script.google.com/macros/s/AKfycbxPWR2VY82TY8C0wP_9iZrOFidgpdlZ4pmEEIP4CZbzaWOdHzlBn0xZL5h-lVQaikWf1w/exec'};
+function siteSync(){return location.hostname===SITE_SYNC.host&&SYNC_RE.test(SITE_SYNC.url)?SITE_SYNC.url:'';}
+function syncUrl(){
+  try{var u=localStorage.getItem('h2gp-sync-url')||'';if(SYNC_RE.test(u))return u;if(localStorage.getItem('h2gp-sync-off')==='1')return '';}catch(e){}
+  return siteSync();
+}
+function setSyncUrl(u){localStorage.setItem('h2gp-sync-url',u);localStorage.removeItem('h2gp-sync-off');}
 function sheetCall(url,opt){
   return fetch(opt?url:url+(url.indexOf('?')<0?'?':'&')+'t='+Date.now(),opt||{}).then(function(r){return r.text();})
     .catch(function(){throw {code:'net'};})
@@ -1560,7 +1573,7 @@ $('#bk-go').addEventListener('click',function(){
 $('#banner').addEventListener('click',function(e){
   if(e.target.closest('[data-demo-off]'))setDemo(false);
   if(e.target.closest('[data-local-ok]')){state.localSeen=true;try{localStorage.setItem('h2gp-local-seen','1');}catch(er){}schedule();}
-  if(e.target.closest('[data-invite-yes]')&&state.invite){try{localStorage.setItem('h2gp-sync-url',state.invite);}catch(er){toast('這個瀏覽器無法儲存同步設定');return;}location.replace(location.pathname+'#home');}
+  if(e.target.closest('[data-invite-yes]')&&state.invite){try{setSyncUrl(state.invite);}catch(er){toast('這個瀏覽器無法儲存同步設定');return;}location.replace(location.pathname+'#home');}
   if(e.target.closest('[data-invite-no]')){state.invite=null;try{history.replaceState(null,'',location.pathname+location.hash);}catch(er){}schedule();}
 });
 $('#w-filter').addEventListener('click',function(e){var b=e.target.closest('[data-wf]');if(!b)return;state.wf=b.dataset.wf;schedule();});
@@ -1576,7 +1589,7 @@ $('#y-form').addEventListener('submit',function(e){
   if(!SYNC_RE.test(u)){fail('這不是 Apps Script 網頁應用程式的網址。網址要以 https://script.google.com/ 開頭、以 /exec 結尾。');return;}
   msg.className='formmsg wide';msg.textContent='正在測試連線…';$('#y-go').disabled=true;
   sheetCall(u+'?since=-1').then(function(){
-    try{localStorage.setItem('h2gp-sync-url',u);}catch(er){fail('這個瀏覽器無法儲存同步設定。');return;}
+    try{setSyncUrl(u);}catch(er){fail('這個瀏覽器無法儲存同步設定。');return;}
     location.reload();
   },function(er){
     fail(er&&er.code==='not_public'?'這個網址需要登入才能存取。請在部署設定把「誰可以存取」改成「所有人」,再試一次。':er&&er.code==='net'?'連不上這個網址。最常見的原因是部署時「誰可以存取」沒有選「所有人」:到 Apps Script 的「部署」→「管理部署作業」→ 編輯,改成「所有人」後再按一次開始同步。也請確認網路正常、網址完整。':'試算表回報錯誤,請確認貼上的程式碼完整並已重新部署。');
@@ -1584,7 +1597,7 @@ $('#y-form').addEventListener('submit',function(e){
 });
 $('#y-off').addEventListener('click',function(e){
   if(!armed(e.currentTarget,'確定停止同步'))return;
-  try{localStorage.removeItem('h2gp-sync-url');}catch(er){}
+  try{localStorage.removeItem('h2gp-sync-url');if(siteSync())localStorage.setItem('h2gp-sync-off','1');}catch(er){}
   location.reload();
 });
 function copyText(t,box){
