@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H2GP 氫棒效率系統</title>
+<meta name="claude:search" content="H2GP 氫能車隊的氫棒管理與效率分析工具。兩支隊伍各 30 支氫棒,輸入原始重量、充氫後重量與使用後重量,系統自動算出含氫量、充滿率、使用率、每克氫氣的圈數與分鐘數、氫棒健康度,並以儀表板圖表與兩隊比較呈現。也可稱為氫棒秤重紀錄、hydrostik tracker、氫氣使用效率儀表板。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* layout: white local bar over a pale grey band; content sits in flat white 28px cards, no shadows. Black type, one blue for links, filled pills and data; team B orange only in the compare view. */
+  color-scheme:light;
+  --bg:#f5f5f7; --surface:#ffffff; --ink:#1d1d1f; --ink2:#707070; --steel:#86868b; --line:#e6e6e8; --axis:#d6d6d6;
+  --accent:#0071e3; --on-accent:#ffffff; --link:#0066cc; --launch:#b64400;
+  --data:#0071e3; --data-b:#f47230; --mute:#b8b8bd;
+  --seg1:#004a99; --seg2:#0071e3; --seg3:#7ab5f0; --seg4:#d6d6d6; --seg4-ink:#1d1d1f;
+  --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d; --crit-ink:#b42324;
+  --display:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue","PingFang TC","Noto Sans TC","Microsoft JhengHei",Arial,sans-serif;
+  --font:"SF Pro Text",-apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue","PingFang TC","Noto Sans TC","Microsoft JhengHei",Arial,sans-serif;
+  --mono:var(--font);
+  --r:28px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:17px;font-weight:400;line-height:1.47;letter-spacing:-.374px;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;letter-spacing:inherit;color:inherit}
+h1,h2,h3{margin:0;text-wrap:balance;font-family:var(--display);font-weight:600}
+h1{font-size:48px;line-height:1.08;letter-spacing:-.3px}
+h2{font-size:24px;line-height:1.17;letter-spacing:.2px}
+p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:10px}
+
+.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.86);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 1px 0 var(--line)}
+.top-in{max-width:1200px;margin:0 auto;padding:0 24px;min-height:52px;display:flex;flex-wrap:wrap;align-items:center;gap:0 32px}
+.brand{font-family:var(--display);font-size:19px;font-weight:600;line-height:1.21;letter-spacing:.228px;white-space:nowrap}
+.teamsw{order:3;display:flex;gap:2px;padding:2px;border-radius:36px;background:rgba(210,210,215,.64)}
+.teamsw button{border:0;background:transparent;border-radius:9999px;padding:5px 16px;cursor:pointer;font-size:14px;font-weight:500;letter-spacing:-.224px;line-height:1.29;color:rgba(0,0,0,.6);max-width:9.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.teamsw button:hover{color:var(--ink)}
+.teamsw button[aria-pressed="true"]{background:var(--surface);color:var(--ink)}
+nav{order:2;margin-left:auto;display:flex;gap:32px;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{flex:none;padding:16px 0;text-decoration:none;color:var(--ink2);font-size:14px;font-weight:400;line-height:20px;letter-spacing:-.224px}
+nav a:hover,nav a[aria-current="page"]{color:var(--ink)}
+
+#banner{max-width:1200px;margin:0 auto;padding:0 24px}
+.note{margin-top:20px;padding:14px 24px;border-radius:20px;background:var(--surface);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;font-size:14px;line-height:1.43;letter-spacing:-.224px}
+.note strong{font-weight:600}
+.note.warn strong{color:var(--launch)}
+
+main{max-width:1200px;margin:0 auto;padding:20px 24px 90px}
+.view{display:none;flex-direction:column;gap:20px}
+.view.on{display:flex}
+.vhead{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 24px;justify-content:space-between;margin:44px 4px 24px}
+.vhead>div:first-child{display:flex;flex-direction:column;gap:12px;align-items:flex-start;min-width:0}
+.kicker{font-family:var(--display);font-size:21px;font-weight:600;line-height:1.19;letter-spacing:.231px}
+.kicker:empty{display:none}
+.vhead .kicker{margin-bottom:-4px}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:72px 28px 44px}
+.hero h1{font-size:64px;line-height:1.06;letter-spacing:-.8px;margin-top:10px;max-width:15em}
+.lede{font-family:var(--display);font-size:21px;line-height:1.38;letter-spacing:.2px;color:var(--ink2);margin-top:16px;max-width:34em}
+.lede:empty{display:none}
+.rack{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:24px 6px;width:100%;max-width:860px;margin-top:56px}
+.cap{border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;border-radius:14px;min-width:0}
+.tube{position:relative;display:block;width:26px;height:92px;border-radius:13px;background:var(--bg);overflow:hidden}
+.tube i{position:absolute;left:0;right:0;bottom:0;background:var(--data)}
+.c-used .tube i{background:var(--mute)}
+.c-retired .tube{background:transparent;box-shadow:inset 0 0 0 1px var(--axis)}
+.cap:hover .tube,.cap:focus-visible .tube{box-shadow:inset 0 0 0 1px var(--steel)}
+.cap .no{font-size:12px;line-height:1.33;letter-spacing:-.12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.c-charged .no{color:var(--ink);font-weight:600}
+.rack+.legend{justify-content:center;margin-top:28px}
+.legend .lg-empty{background:var(--bg);box-shadow:inset 0 0 0 1px var(--axis)}
+.legend .lg-retired{background:transparent;box-shadow:inset 0 0 0 1px var(--axis)}
+.legend b{font-weight:600;color:var(--ink);margin-left:4px;font-variant-numeric:tabular-nums}
+.hero-foot{margin-top:32px;display:flex;align-items:center;justify-content:center}
+.link{border:0;background:none;padding:0;cursor:pointer;color:var(--link);font-size:17px;line-height:1.24;letter-spacing:-.374px;border-radius:10px}
+.link::after{content:" \203A"}
+.link:hover{text-decoration:underline;text-underline-offset:3px}
+.hero details.tbl{align-self:stretch;text-align:center;margin-top:16px}
+.hero details.tbl .scroll{text-align:left;max-width:420px;margin:0 auto}
+.sub{color:var(--ink2);font-size:14px;line-height:1.43;letter-spacing:-.224px;max-width:68ch}
+.vhead .sub{font-size:17px;line-height:1.47;letter-spacing:-.374px}
+
+.btn{border:1px solid var(--steel);background:transparent;border-radius:9999px;padding:7px 16px;cursor:pointer;font-size:14px;font-weight:400;line-height:1.29;letter-spacing:-.224px;white-space:nowrap;color:var(--ink)}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.pri:hover{background:#0077ed;border-color:#0077ed}
+.btn.sm{font-size:12px;line-height:1.33;letter-spacing:-.12px;padding:5px 12px}
+.btn.danger{color:var(--crit-ink)}
+.btn.danger:hover{border-color:var(--crit-ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input[type=number],input[type=text],input[type=date],select{border:1px solid var(--steel);background:var(--surface);border-radius:980px;padding:8px 18px;min-width:0;width:100%;font-size:15px;line-height:1.4;letter-spacing:-.24px}
+input:hover,select:hover{border-color:var(--ink2)}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:980px;border-color:var(--accent)}
+input::placeholder{color:var(--steel)}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+select{-webkit-appearance:none;appearance:none;padding-right:42px;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,var(--ink2) 50%),linear-gradient(135deg,var(--ink2) 50%,transparent 50%);background-position:calc(100% - 22px) 52%,calc(100% - 17px) 52%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+input:disabled,select:disabled{background:var(--bg);border-color:var(--axis);color:var(--ink2)}
+label{font-size:12px;line-height:1.33;letter-spacing:-.12px;color:var(--ink2);font-weight:400}
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+
+.card{background:var(--surface);border-radius:var(--r);padding:32px;min-width:0}
+.card>header{display:flex;flex-direction:column;gap:8px;margin-bottom:24px}
+.demo-tag{display:none;font-family:var(--font);font-size:12px;font-weight:600;line-height:16px;letter-spacing:-.12px;color:var(--launch);margin-left:12px;vertical-align:middle}
+body.demo .demo-tag{display:inline-block}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
+.col{display:flex;flex-direction:column;gap:20px;min-width:0}
+@media (max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border-radius:var(--r);overflow:hidden}
+.kpi{background:var(--surface);padding:28px 24px 26px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.kpi .k{font-size:14px;font-weight:400;line-height:1.29;letter-spacing:-.224px;color:var(--ink2)}
+.kpi .v{font-family:var(--display);font-size:40px;font-weight:600;line-height:1;letter-spacing:-.2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .v small{font-family:var(--font);font-size:14px;font-weight:400;letter-spacing:-.224px;color:var(--ink2);margin-left:6px}
+.kpi .d{font-size:12px;line-height:1.33;letter-spacing:-.12px;color:var(--ink2)}
+
+.seg{display:flex;gap:2px;height:32px}
+.seg-b{border-radius:6px;display:flex;align-items:center;padding-left:10px;font-size:12px;font-weight:600;letter-spacing:-.12px;min-width:4px;overflow:visible;white-space:nowrap}
+.s-charged{background:var(--seg1);color:#fff}
+.s-used{background:var(--seg2);color:#fff}
+.s-empty{background:var(--seg3);color:#1d1d1f}
+.s-retired{background:var(--seg4);color:var(--seg4-ink)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px;font-size:12px;line-height:1.33;letter-spacing:-.12px;color:var(--ink2)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend .ln{width:16px;height:0;border-top:2px solid var(--data);border-radius:0;vertical-align:4px}
+.legend .dot{border-radius:50%;background:var(--data)}
+.legend .ring{border-radius:50%;background:var(--surface);border:2px solid var(--data)}
+
+.chart{width:100%;min-height:40px}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font-family:var(--font);font-size:11.5px;letter-spacing:-.1px;fill:var(--ink2);font-variant-numeric:tabular-nums}
+.chart text.v{fill:var(--ink);font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+.chart text.id{font-weight:600;fill:var(--ink)}
+.chart .hit{fill:transparent;cursor:default}
+.chart .hit:focus-visible{outline:1px solid var(--steel);outline-offset:0}
+.chart .hit:hover+.mk,.chart .hit:focus+.mk{filter:brightness(1.12)}
+.empty{color:var(--ink2);font-size:14px;letter-spacing:-.224px;padding:4px 0}
+details.tbl{margin-top:20px}
+details.tbl summary{cursor:pointer;color:var(--link);font-size:14px;line-height:1.29;letter-spacing:-.224px}
+details.tbl summary:hover{text-decoration:underline}
+details.tbl[open] summary{margin-bottom:12px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.29;letter-spacing:-.224px}
+th,td{text-align:left;padding:10px 20px 10px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--ink2);font-weight:400;font-size:12px;letter-spacing:-.12px}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+
+.alerts{display:flex;flex-direction:column;gap:12px;list-style:none;margin:0;padding:0}
+.alerts li{display:flex;gap:12px;align-items:baseline;font-size:14px;line-height:1.43;letter-spacing:-.224px}
+.ico{flex:none;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;letter-spacing:0;color:#1d1d1f;background:var(--warn);position:relative;top:2px}
+.ico.s{background:var(--serious)}
+.ico.i{background:var(--seg3)}
+
+.pill{display:inline-flex;align-items:center;gap:8px;font-family:var(--font);font-size:14px;font-weight:400;line-height:1.29;letter-spacing:-.224px;white-space:nowrap;vertical-align:middle}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--seg4)}
+.pill.charged::before{background:var(--seg1)}
+.pill.used::before{background:var(--seg2)}
+.pill.empty::before{background:var(--seg3)}
+.pill.retired{color:var(--ink2)}
+
+.rows{display:flex;flex-direction:column}
+.rowh,.row{display:grid;grid-template-columns:72px 96px 88px 72px 72px minmax(260px,1fr);gap:8px 20px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.29;letter-spacing:-.224px}
+.rows>.row:last-child{border-bottom:0;padding-bottom:0}
+.rowh{font-size:12px;letter-spacing:-.12px;color:var(--ink2);padding-top:0}
+.row .sid{border:0;background:none;padding:2px 0;cursor:pointer;text-align:left;font-size:17px;font-weight:600;letter-spacing:-.374px;font-variant-numeric:tabular-nums;color:var(--link)}
+.row .sid:hover{text-decoration:underline;text-underline-offset:3px}
+.row .m{font-variant-numeric:tabular-nums}
+.row .m small{display:none;color:var(--ink2);font-size:12px;margin-right:6px}
+.entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.entry label{grid-column:1/-1}
+.entry .msg{grid-column:1/-1;font-size:12px;line-height:1.33;letter-spacing:-.12px;min-height:0;color:var(--ink2)}
+.entry .msg.err{color:var(--crit-ink)}
+.entry .msg.ok{color:var(--ink)}
+.row.low .hl{box-shadow:inset 0 -2px 0 var(--serious)}
+@media (max-width:820px){
+  .rowh{display:none}
+  .row{grid-template-columns:auto auto 1fr 1fr 1fr;grid-template-areas:"id st . . ." "c f h h h" "e e e e e";padding:20px 0}
+  .rows>.row:nth-child(2){padding-top:0}
+  .row .sid{grid-area:id}.row .st{grid-area:st}.row .c{grid-area:c}.row .f{grid-area:f}.row .h{grid-area:h}.row .entry{grid-area:e}
+  .row .m small{display:inline}
+}
+
+.stats{display:flex;flex-wrap:wrap;gap:20px 40px}
+.stats div{display:flex;flex-direction:column;gap:8px}
+.stats span{font-size:12px;line-height:1.33;letter-spacing:-.12px;color:var(--ink2)}
+.stats b{font-family:var(--display);font-size:24px;font-weight:600;line-height:1.17;letter-spacing:.2px;font-variant-numeric:tabular-nums}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:20px;align-items:end}
+.form .wide{grid-column:1/-1}
+.form>.btn{justify-self:start;padding:9px 20px}
+.formmsg{font-size:12px;line-height:1.33;letter-spacing:-.12px;min-height:1.33em;color:var(--ink2)}
+.formmsg.err{color:var(--crit-ink)}
+
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+.bars{display:flex;flex-direction:column;gap:12px}
+.bar{display:grid;grid-template-columns:5.5em minmax(0,1fr) 5em;gap:12px;align-items:center;font-size:14px;line-height:1.29;letter-spacing:-.224px}
+.bar .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink2)}
+.bar .tr{height:16px;display:flex}
+.bar .fl{height:16px;border-radius:0 4px 4px 0;background:var(--data);min-width:2px}
+.bar.b .fl{background:var(--data-b)}
+.bar .vl{font-weight:600;font-variant-numeric:tabular-nums}
+.sw-a{background:var(--data)}.sw-b{background:var(--data-b)}
+
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:#fff;padding:8px 12px;border-radius:12px;font-size:12px;line-height:1.33;letter-spacing:-.12px;max-width:240px}
+#tip .tv{font-weight:600;font-size:14px;letter-spacing:-.224px}
+#tip .tl{color:#d6d6d6}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;padding:12px 24px;border-radius:28px;font-size:14px;line-height:1.29;letter-spacing:-.224px;max-width:min(92vw,520px)}
+.foot{max-width:1200px;margin:0 auto;padding:0 24px 44px}
+.foot div{border-top:1px solid var(--axis);padding-top:16px;display:flex;flex-wrap:wrap;gap:4px 20px;justify-content:space-between;font-size:12px;line-height:1.33;letter-spacing:-.12px;color:var(--ink2)}
+[hidden]{display:none!important}
+ol.steps{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px;max-width:68ch}
+textarea.csv{width:100%;height:160px;font-family:ui-monospace,"SFMono-Regular",Menlo,monospace;font-size:12px;letter-spacing:0;border:1px solid var(--steel);border-radius:20px;background:var(--surface);padding:12px 16px}
+@media (max-width:760px){
+  h1{font-size:34px;letter-spacing:-.2px}
+  h2{font-size:21px;letter-spacing:.231px}
+  .top-in{padding:10px 16px 0;gap:2px 16px}
+  .brand{font-size:17px;margin-right:auto}
+  .teamsw{order:1}
+  nav{order:4;flex-basis:100%;margin-left:0;gap:24px}
+  nav a{padding:10px 0 12px}
+  .hero{padding:48px 16px 32px}
+  .hero h1{font-size:40px;letter-spacing:-.4px}
+  .lede{font-size:17px;line-height:1.41;letter-spacing:-.374px;font-family:var(--font)}
+  .kicker{font-size:19px}
+  .rack{grid-template-columns:repeat(6,minmax(0,1fr));gap:20px 4px;max-width:330px;margin-top:40px}
+  .tube{width:24px;height:76px;border-radius:12px}
+  .foot{padding:0 16px 36px}
+  #banner{padding:0 16px}
+  main{padding:12px 16px 64px}
+  .card{padding:24px 20px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi{padding:20px}
+  .kpi .v{font-size:32px}
+  .view,.col,.grid2,.cmp{gap:12px}
+  .vhead{margin:28px 4px 16px}
+}
+@media (min-width:761px) and (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.rack{grid-template-columns:repeat(10,minmax(0,1fr));max-width:600px}}
+@media (prefers-reduced-motion:no-preference){
+  .btn,.teamsw button,nav a,input,select,.tube{transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s}
+  .cap{transition:transform .2s cubic-bezier(.2,.7,.2,1)}
+  .cap:hover{transform:translateY(-3px)}
+  .view.on>*,#weigh-list>*,#stick-detail>*{animation:enter .55s cubic-bezier(.2,.7,.2,1) both}
+  .view.on>*:nth-child(2),#stick-detail>*:nth-child(2){animation-delay:.06s}
+  .view.on>*:nth-child(3),#stick-detail>*:nth-child(3){animation-delay:.12s}
+  .view.on>*:nth-child(n+4),#stick-detail>*:nth-child(n+4){animation-delay:.18s}
+  .view.on>#weigh-list,.view.on>#stick-detail{animation:none}
+  .tube i{transform-origin:50% 100%;animation:rise .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*16ms + .15s)}
+  @keyframes enter{from{opacity:0;transform:translateY(14px)}}
+  @keyframes rise{from{transform:scaleY(0)}}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">H2GP 氫棒效率系統</div>
+    <div class="teamsw" role="group" aria-label="選擇隊伍">
+      <button type="button" data-team="A" aria-pressed="true">A 隊</button>
+      <button type="button" data-team="B" aria-pressed="false">B 隊</button>
+    </div>
+    <nav aria-label="畫面">
+      <a href="#dashboard">儀表板</a>
+      <a href="#weigh">秤重</a>
+      <a href="#runs">行駛</a>
+      <a href="#compare">兩隊比較</a>
+      <a href="#setup">設定</a>
+    </nav>
+  </div>
+</header>
+<div id="banner"></div>
+
+<main>
+  <!-- 儀表板 -->
+  <section class="view" id="v-dashboard">
+    <div class="card hero">
+      <p class="kicker" id="dash-kick"></p>
+      <h1 id="dash-title">儀表板</h1>
+      <p class="lede" id="dash-lede"></p>
+      <div class="rack" id="ch-inv" role="group" aria-label="30 支氫棒目前的含氫量與狀態"></div>
+      <div class="legend" id="rack-legend"></div>
+      <div class="hero-foot"><button type="button" class="link" id="demo-btn">看示範資料</button><span class="demo-tag">示範資料</span></div>
+      <details class="tbl"><summary>顯示庫存數據表</summary><div class="scroll" id="tb-inv"></div></details>
+    </div>
+    <div class="card" id="dash-empty" hidden>
+      <header><h2>還沒有秤重紀錄</h2></header>
+      <ol class="steps">
+        <li>到「設定」填入隊名與氫棒的標準容量。</li>
+        <li>到「秤重」輸入每支氫棒的原始重量,之後每次充氫後、使用後各秤一次。</li>
+        <li>到「行駛」記錄每次練習或比賽的圈數、時間與使用的 2 支氫棒。</li>
+      </ol>
+      <p class="sub" style="margin-top:8px">想先看看圖表的樣子,可以按右上角的「看示範資料」。</p>
+    </div>
+    <div class="kpis" id="dash-kpis"></div>
+    <div class="grid2">
+      <div class="card">
+        <header><h2>含氫量排行<span class="demo-tag">示範資料</span></h2><p class="sub">每支氫棒目前的含氫量 (g),藍色是已充氫、可上場的氫棒</p></header>
+        <div class="chart" id="ch-rank"></div>
+        <div class="legend"><span><i style="background:var(--data)"></i>已充氫</span><span><i style="background:var(--mute)"></i>已使用</span></div>
+        <details class="tbl"><summary>顯示數據表</summary><div class="scroll" id="tb-rank"></div></details>
+      </div>
+      <div class="col">
+        <div class="card">
+          <header><h2>需要注意<span class="demo-tag">示範資料</span></h2></header>
+          <ul class="alerts" id="dash-alerts"></ul>
+        </div>
+        <div class="card">
+          <header><h2>使用率分佈<span class="demo-tag">示範資料</span></h2><p class="sub">最近 10 次行駛,每次 2 支氫棒各用掉多少比例的氫</p></header>
+          <div class="chart" id="ch-use"></div>
+          <details class="tbl"><summary>顯示數據表</summary><div class="scroll" id="tb-use"></div></details>
+        </div>
+        <div class="card">
+          <header><h2>行駛效率趨勢:每克圈數<span class="demo-tag">示範資料</span></h2><p class="sub">每次行駛的圈/g,依時間先後</p></header>
+          <div class="chart" id="ch-laps"></div>
+          <div class="legend"><span><i class="ring"></i>練習</span><span><i class="dot"></i>比賽</span></div>
+        </div>
+        <div class="card">
+          <header><h2>行駛效率趨勢:每克分鐘<span class="demo-tag">示範資料</span></h2><p class="sub">每次行駛的分/g,依時間先後</p></header>
+          <div class="chart" id="ch-mins"></div>
+          <div class="legend"><span><i class="ring"></i>練習</span><span><i class="dot"></i>比賽</span></div>
+          <details class="tbl"><summary>顯示兩張趨勢圖的數據表</summary><div class="scroll" id="tb-eff"></div></details>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 秤重 -->
+  <section class="view" id="v-weigh">
+    <div id="weigh-list" class="col">
+      <div class="vhead"><div><p class="kicker" id="weigh-kick"></p><h1 id="weigh-title">秤重</h1><p class="sub">系統依每支氫棒的狀態決定這次要輸入哪一種重量。輸入後按 Enter 會儲存並跳到下一支。點編號可看歷史紀錄。</p></div></div>
+      <div class="card">
+        <div class="rows" id="weigh-rows">
+          <div class="rowh"><span>編號</span><span>狀態</span><span>含氫量</span><span>充滿率</span><span>健康度</span><span>這次秤重</span></div>
+        </div>
+      </div>
+    </div>
+    <div id="stick-detail" class="col" hidden>
+      <div class="vhead">
+        <div><button type="button" class="btn sm" id="d-back">← 返回清單</button><h1 style="margin-top:8px"><span class="mono" id="d-id"></span> <span class="pill" id="d-status"></span></h1></div>
+      </div>
+      <div class="card"><div class="stats" id="d-stats"></div></div>
+      <div class="card">
+        <header><h2>健康趨勢<span class="demo-tag">示範資料</span></h2><p class="sub">每次充氫後的含氫量 (g);越充越少代表氫棒老化</p></header>
+        <div class="chart" id="ch-health"></div>
+      </div>
+      <div class="card">
+        <header><h2>氫棒資料</h2></header>
+        <form class="form" id="d-form" novalidate>
+          <div class="field"><label for="d-tare">原始重量 (g)</label><input id="d-tare" type="number" inputmode="decimal" step="0.01" min="0"></div>
+          <div class="field"><label for="d-note">備註</label><input id="d-note" type="text" maxlength="200"></div>
+          <div class="field"><label for="d-retired">狀態</label><select id="d-retired"><option value="0">使用中</option><option value="1">停用</option></select></div>
+          <button class="btn pri" type="submit">儲存氫棒資料</button>
+          <div class="formmsg wide" id="d-form-msg"></div>
+        </form>
+      </div>
+      <div class="card">
+        <header><h2>秤重歷史</h2><p class="sub">輸入錯誤時,刪除那一筆再補記即可</p></header>
+        <div class="scroll" id="d-log"></div>
+        <form class="form" id="d-add" novalidate style="margin-top:12px">
+          <div class="field"><label for="d-add-kind">補記一筆</label><select id="d-add-kind"><option value="c">充氫後重量</option><option value="u">使用後重量</option></select></div>
+          <div class="field"><label for="d-add-w">重量 (g)</label><input id="d-add-w" type="number" inputmode="decimal" step="0.01" min="0"></div>
+          <button class="btn" type="submit">新增紀錄</button>
+          <div class="formmsg wide" id="d-add-msg"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- 行駛 -->
+  <section class="view" id="v-runs">
+    <div class="vhead"><div><p class="kicker" id="runs-kick"></p><h1 id="runs-title">行駛紀錄</h1><p class="sub">一筆行駛對應同一組 2 支氫棒從裝上到換下的一段行駛;換棒後另記一筆。</p></div></div>
+    <div class="card">
+      <header><h2>新增行駛</h2></header>
+      <form class="form" id="run-form" novalidate>
+        <div class="field"><label for="r-date">日期</label><input id="r-date" type="date"></div>
+        <div class="field"><label for="r-type">類型</label><select id="r-type"><option value="practice">練習</option><option value="race">比賽</option></select></div>
+        <div class="field"><label for="r-s1">氫棒 1</label><select id="r-s1"></select></div>
+        <div class="field"><label for="r-s2">氫棒 2</label><select id="r-s2"></select></div>
+        <div class="field"><label for="r-laps">圈數</label><input id="r-laps" type="number" inputmode="numeric" step="1" min="0"></div>
+        <div class="field"><label for="r-min">行駛時間 (分)</label><input id="r-min" type="number" inputmode="decimal" step="0.1" min="0"></div>
+        <div class="field"><label for="r-w1">氫棒 1 使用後重量 (g),可稍後再秤</label><input id="r-w1" type="number" inputmode="decimal" step="0.01" min="0"></div>
+        <div class="field"><label for="r-w2">氫棒 2 使用後重量 (g),可稍後再秤</label><input id="r-w2" type="number" inputmode="decimal" step="0.01" min="0"></div>
+        <div class="field wide"><label for="r-note">備註</label><input id="r-note" type="text" maxlength="200"></div>
+        <button class="btn pri" type="submit">儲存行駛</button>
+        <div class="formmsg wide" id="run-msg"></div>
+      </form>
+    </div>
+    <div class="card">
+      <header><h2>行駛列表<span class="demo-tag">示範資料</span></h2><p class="sub">2 支氫棒都秤過使用後重量,才會算出效率</p></header>
+      <div class="scroll" id="run-list"></div>
+    </div>
+  </section>
+
+  <!-- 兩隊比較 -->
+  <section class="view" id="v-compare">
+    <div class="vhead">
+      <div><p class="kicker" id="c-kick"></p><h1>兩隊比較</h1><p class="sub">以所選期間內的充氫與行駛紀錄計算</p></div>
+      <div class="field" style="width:11em"><label for="c-range">期間</label><select id="c-range"><option value="all">全部紀錄</option><option value="7">最近 7 天</option><option value="30">最近 30 天</option><option value="90">最近 90 天</option></select></div>
+    </div>
+    <div class="legend" id="c-legend" style="margin-top:0"></div>
+    <div class="cmp" id="c-panels"></div>
+    <div class="card">
+      <header><h2>數據表<span class="demo-tag">示範資料</span></h2></header>
+      <div class="scroll" id="c-table"></div>
+    </div>
+    <div class="card">
+      <header><h2>匯出 CSV</h2><p class="sub">匯出兩隊的全部紀錄,可用試算表開啟</p></header>
+      <div style="display:flex;flex-wrap:wrap;gap:6px 30px">
+        <button type="button" class="btn" id="x-weigh">匯出秤重紀錄</button>
+        <button type="button" class="btn" id="x-runs">匯出行駛紀錄</button>
+      </div>
+      <div id="x-out" hidden style="margin-top:10px">
+        <p class="sub" id="x-out-msg" style="margin-bottom:6px"></p>
+        <textarea class="csv" id="x-text" readonly aria-label="CSV 內容"></textarea>
+        <button type="button" class="btn sm" id="x-copy" style="margin-top:6px">複製內容</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section class="view" id="v-setup">
+    <div class="vhead"><div><p class="kicker">H2GP</p><h1>設定</h1><p class="sub">兩隊共用同一份設定</p></div></div>
+    <div class="card">
+      <form class="form" id="set-form" novalidate>
+        <div class="field"><label for="s-a">A 隊隊名</label><input id="s-a" type="text" maxlength="20"></div>
+        <div class="field"><label for="s-b">B 隊隊名</label><input id="s-b" type="text" maxlength="20"></div>
+        <div class="field"><label for="s-cap">氫棒標準容量 (g)</label><input id="s-cap" type="number" inputmode="decimal" step="0.01" min="0" placeholder="依氫棒規格填入"></div>
+        <div class="field"><label for="s-health">健康度警示門檻 (%)</label><input id="s-health" type="number" inputmode="numeric" step="1" min="1" max="100"></div>
+        <div class="field"><label for="s-use">使用率警示門檻 (%)</label><input id="s-use" type="number" inputmode="numeric" step="1" min="1" max="100"></div>
+        <button class="btn pri" type="submit">儲存設定</button>
+        <div class="formmsg wide" id="set-msg"></div>
+      </form>
+    </div>
+    <div class="card">
+      <header><h2>指標怎麼算</h2></header>
+      <div class="scroll"><table>
+        <thead><tr><th>指標</th><th>算法</th></tr></thead>
+        <tbody>
+          <tr><td>含氫量 (g)</td><td>目前重量 − 原始重量</td></tr>
+          <tr><td>充滿率 (%)</td><td>充氫後含氫量 ÷ 標準容量(未填標準容量時不顯示)</td></tr>
+          <tr><td>使用量 (g)</td><td>充氫後重量 − 使用後重量</td></tr>
+          <tr><td>使用率 (%)</td><td>使用量 ÷ 充氫後含氫量</td></tr>
+          <tr><td>行駛效率 (圈/g、分/g)</td><td>圈數、行駛時間各自 ÷ 該次行駛 2 支氫棒的使用量合計</td></tr>
+          <tr><td>健康度 (%)</td><td>最近 3 次充氫後含氫量的平均 ÷ 該氫棒歷史最高含氫量(充氫滿 2 次後顯示)</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <header><h2>誰可以輸入</h2></header>
+      <p class="sub" id="who-text">資料存在這個頁面的共用資料庫。擁有者從分享選單分享後,具備協作者以上權限的成員可以輸入與修改,其他人只能查看。</p>
+    </div>
+  </section>
+</main>
+<footer class="foot"><div><span>H2GP 氫棒效率系統</span><span id="foot-mode"></span></div></footer>
+
+<div id="tip" role="tooltip" hidden></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s);};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+var ESC={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return ESC[c];});}
+function posNum(v){if(v===null||v===undefined||v==='')return null;var n=Number(v);return Number.isFinite(n)&&n>0?n:null;}
+function nonNeg(v){if(v===null||v===undefined||v==='')return null;var n=Number(v);return Number.isFinite(n)&&n>=0?n:null;}
+function f2(v){return v==null?'—':v.toFixed(2);}
+function f1(v){return v==null?'—':v.toFixed(1);}
+function pct(v){return v==null?'—':Math.round(v*100)+'%';}
+function avg(a){return a.length?a.reduce(function(s,v){return s+v;},0)/a.length:null;}
+function sum(a){return a.reduce(function(s,v){return s+v;},0);}
+function r2(v){return Math.round(v*100)/100;}
+function pad(n){return String(n).padStart(2,'0');}
+function fmtTime(iso){var d=new Date(iso);if(isNaN(d))return '';return pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes());}
+function fmtYmd(s){return /^\d{4}-\d{2}-\d{2}$/.test(s)?s.slice(5,7)+'/'+s.slice(8,10):'';}
+function today(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function ymdOf(ms){var d=new Date(ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+
+var TEAMS=['A','B'];
+function stickIds(team){var a=[];for(var i=1;i<=30;i++)a.push(team+'-'+pad(i));return a;}
+var ALL_IDS=stickIds('A').concat(stickIds('B'));
+var DEFAULTS={teamA:'A 隊',teamB:'B 隊',capacity:null,healthMin:80,useMin:70};
+var STATUS={charged:'已充氫',used:'已使用',empty:'待充氫',retired:'停用'};
+var KIND={c:'充氫後',u:'使用後'};
+var TYPE={practice:'練習',race:'比賽'};
+var VIEWS=['dashboard','weigh','runs','compare','setup'];
+
+var state={team:'A',view:'dashboard',demo:false,detail:null,range:'all',
+  live:{sticks:{},runs:{},settings:{}},loaded:{sticks:false,runs:false,meta:false},
+  conn:'connecting',canWrite:true,setDirty:false};
+var db=null,demoCache=null,D=null;
+try{var t0=localStorage.getItem('h2gp-team');if(t0==='A'||t0==='B')state.team=t0;state.localSeen=localStorage.getItem('h2gp-local-seen')==='1';}catch(e){}
+
+/* ---------- derive ---------- */
+function settingsOf(m){
+  m=m||{};var s={};
+  s.teamA=(typeof m.teamA==='string'&&m.teamA.trim())?m.teamA.trim().slice(0,20):DEFAULTS.teamA;
+  s.teamB=(typeof m.teamB==='string'&&m.teamB.trim())?m.teamB.trim().slice(0,20):DEFAULTS.teamB;
+  s.capacity=posNum(m.capacity);
+  var h=posNum(m.healthMin),u=posNum(m.useMin);
+  s.healthMin=h&&h<=100?h:DEFAULTS.healthMin;
+  s.useMin=u&&u<=100?u:DEFAULTS.useMin;
+  return s;
+}
+function derive(data){
+  var set=settingsOf(data.settings),sticks={};
+  ALL_IDS.forEach(function(id){
+    var d=data.sticks[id]||{},tare=posNum(d.tare);
+    var log=(Array.isArray(d.log)?d.log:[]).filter(function(e){return e&&(e.k==='c'||e.k==='u')&&posNum(e.w)!=null&&typeof e.t==='string';})
+      .map(function(e){return {id:String(e.id||''),k:e.k,w:Number(e.w),t:e.t,run:e.run?String(e.run):null};})
+      .sort(function(a,b){return a.t<b.t?-1:a.t>b.t?1:0;});
+    var cycles=[];
+    log.forEach(function(e){
+      if(e.k==='c'){cycles.push({cw:e.w,ct:e.t,cid:e.id,content:tare!=null?e.w-tare:null,uw:null});}
+      else{var c=cycles[cycles.length-1];
+        if(c&&c.uw==null){c.uw=e.w;c.ut=e.t;c.uid=e.id;c.run=e.run;c.used=c.cw-e.w;c.useRate=(c.content!=null&&c.content>0)?c.used/c.content:null;}}
+    });
+    var last=cycles[cycles.length-1],retired=!!d.retired;
+    var status=retired?'retired':!last?'empty':last.uw!=null?'used':'charged';
+    var content=null;if(tare!=null)content=!last?0:(last.uw!=null?last.uw-tare:last.cw-tare);
+    var cs=cycles.map(function(c){return c.content;}).filter(function(v){return v!=null;});
+    var health=null;if(cs.length>=2){var mx=Math.max.apply(null,cs);if(mx>0)health=avg(cs.slice(-3))/mx;}
+    var fill=(last&&last.content!=null&&set.capacity)?last.content/set.capacity:null;
+    sticks[id]={id:id,team:id.charAt(0),tare:tare,retired:retired,note:String(d.note||'').slice(0,200),log:log,cycles:cycles,last:last||null,
+      status:status,content:content,health:health,fill:fill,next:tare==null?'tare':(!retired&&status==='charged')?'used':'charged'};
+  });
+  var runs=[];
+  Object.keys(data.runs).forEach(function(id){
+    var r=data.runs[id]||{};if(TEAMS.indexOf(r.team)<0)return;
+    var ids=(Array.isArray(r.sticks)?r.sticks:[]).filter(function(s){return sticks[s]&&sticks[s].team===r.team;}).slice(0,2);
+    var parts=ids.map(function(sid){
+      var c=null;sticks[sid].cycles.forEach(function(x){if(x.run===id)c=x;});
+      return {id:sid,used:c?c.used:null,useRate:c?c.useRate:null};
+    });
+    var complete=parts.length>0&&parts.every(function(p){return p.used!=null;});
+    var total=complete?sum(parts.map(function(p){return p.used;})):null;
+    var laps=nonNeg(r.laps),minutes=nonNeg(r.minutes);
+    runs.push({id:id,team:r.team,date:typeof r.date==='string'?r.date:'',type:r.type==='race'?'race':'practice',laps:laps,minutes:minutes,
+      note:String(r.note||'').slice(0,200),createdAt:typeof r.createdAt==='string'?r.createdAt:'',parts:parts,complete:complete,total:total,
+      lapsPerG:(total>0&&laps!=null)?laps/total:null,minPerG:(total>0&&minutes!=null)?minutes/total:null});
+  });
+  runs.sort(function(a,b){var x=a.date+a.createdAt,y=b.date+b.createdAt;return x<y?-1:x>y?1:0;});
+  return {set:set,sticks:sticks,runs:runs};
+}
+function teamName(t){return t==='A'?D.set.teamA:D.set.teamB;}
+function teamSticks(t){return stickIds(t).map(function(id){return D.sticks[id];});}
+function teamRuns(t){return D.runs.filter(function(r){return r.team===t;});}
+function teamStats(t,range){
+  var from=null,fromYmd=null;
+  if(range!=='all'){var ms=Date.now()-Number(range)*864e5;from=new Date(ms).toISOString();fromYmd=ymdOf(ms);}
+  var ss=teamSticks(t),fills=[],uses=[],healths=[];
+  ss.forEach(function(s){
+    if(s.health!=null&&!s.retired)healths.push(s.health);
+    s.cycles.forEach(function(c){
+      if(c.content!=null&&D.set.capacity&&(!from||c.ct>=from))fills.push(c.content/D.set.capacity);
+      if(c.useRate!=null&&(!from||c.ut>=from))uses.push(c.useRate);
+    });
+  });
+  var rs=teamRuns(t).filter(function(r){return r.complete&&r.total>0&&(!fromYmd||r.date>=fromYmd);});
+  var lr=rs.filter(function(r){return r.laps!=null;}),mr=rs.filter(function(r){return r.minutes!=null;});
+  var ready=ss.filter(function(s){return s.status==='charged';});
+  return {ready:ready.length,readyG:sum(ready.map(function(s){return s.content||0;})),
+    fill:avg(fills),use:avg(uses),health:avg(healths),runs:rs.length,
+    lapsPerG:lr.length?sum(lr.map(function(r){return r.laps;}))/sum(lr.map(function(r){return r.total;})):null,
+    minPerG:mr.length?sum(mr.map(function(r){return r.minutes;}))/sum(mr.map(function(r){return r.total;})):null};
+}
+
+/* ---------- demo data (never saved) ---------- */
+function demoData(){
+  var seed=20261213;function rnd(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}
+  var sticks={},runs={},now=Date.now(),day=864e5,eid=0;
+  function iso(ms){return new Date(ms).toISOString();}
+  TEAMS.forEach(function(team,ti){
+    var ids=stickIds(team),cap=[],n=[];
+    ids.forEach(function(id,i){sticks[id]={team:team,tare:i<27?r2(104.5+rnd()*2.5):null,retired:false,note:'',log:[]};cap.push(0.8+rnd()*0.09);n.push(0);});
+    function charge(i,t){var s=sticks[ids[i]];n[i]++;var c=cap[i]*(i%9===4?Math.max(0.62,1-0.08*n[i]):1)*(0.97+rnd()*0.05);c=Math.min(c,0.93);var w=r2(s.tare+c);s.log.push({id:'d'+(eid++),k:'c',w:w,t:iso(t)});}
+    function use(i,t,frac,run){var s=sticks[ids[i]],lc=null;s.log.forEach(function(e){if(e.k==='c')lc=e;});var w=r2(lc.w-(lc.w-s.tare)*frac);s.log.push({id:'d'+(eid++),k:'u',w:w,t:iso(t),run:run});return lc.w-w;}
+    for(var r=0;r<14;r++){
+      var t=now-(14-r)*4*day-ti*3600e3,a=(r*2)%24,b=(r*2+1)%24,rid='demo-'+team+'-'+r;
+      charge(a,t-5*3600e3);charge(b,t-5*3600e3+600e3);
+      var base=team==='A'?0.78:0.7,fa=base+rnd()*0.18,fb=base+rnd()*0.18;if(r%5===3)fa=0.5+rnd()*0.12;
+      var total=use(a,t,fa,rid)+use(b,t+300e3,fb,rid);
+      var lp=(team==='A'?52:46)+r*1.2+rnd()*6,mp=(team==='A'?17:15.5)+r*0.25+rnd()*2;
+      runs[rid]={team:team,date:ymdOf(t),type:r%4===3?'race':'practice',laps:Math.round(total*lp),minutes:Math.round(total*mp*10)/10,sticks:[ids[a],ids[b]],note:'',createdAt:iso(t)};
+    }
+    for(var i=0;i<(team==='A'?14:11);i++)charge(i,now-day+i*300e3);
+    sticks[ids[23]].retired=true;sticks[ids[23]].note='閥門漏氣';
+  });
+  return {sticks:sticks,runs:runs,settings:{teamA:'A 隊',teamB:'B 隊',capacity:0.9,healthMin:80,useMin:70}};
+}
+function currentData(){if(state.demo){if(!demoCache)demoCache=demoData();return demoCache;}return state.live;}
+
+/* ---------- toast / tooltip ---------- */
+var toastT=0;
+function toast(msg){var el=$('#toast');el.textContent=msg;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){el.hidden=true;},3600);}
+var tip=$('#tip'),tipFor=null;
+function showTip(t,x,y){
+  if(tipFor!==t){tipFor=t;tip.textContent='';
+    String(t.getAttribute('data-tip')).split('\n').forEach(function(l,i){var d=document.createElement('div');d.className=i?'tl':'tv';d.textContent=l;tip.appendChild(d);});
+    tip.hidden=false;
+    $$('.xh').forEach(function(l){l.setAttribute('visibility','hidden');});
+    var xh=t.getAttribute('data-xh');if(xh!=null){var l=t.ownerSVGElement&&t.ownerSVGElement.querySelector('.xh');if(l){l.setAttribute('x1',xh);l.setAttribute('x2',xh);l.setAttribute('visibility','visible');}}
+  }
+  var w=tip.offsetWidth,h=tip.offsetHeight,vw=document.documentElement.clientWidth,vh=window.innerHeight;
+  var left=Math.min(Math.max(8,x+14),vw-w-8),top=y-h-12;if(top<8)top=Math.min(vh-h-8,y+18);
+  tip.style.left=left+'px';tip.style.top=top+'px';
+}
+function hideTip(){if(!tipFor)return;tipFor=null;tip.hidden=true;$$('.xh').forEach(function(l){l.setAttribute('visibility','hidden');});}
+function tipTarget(e){return e.target&&e.target.closest?e.target.closest('[data-tip]'):null;}
+document.addEventListener('pointermove',function(e){var t=tipTarget(e);if(t)showTip(t,e.clientX,e.clientY);else hideTip();});
+document.addEventListener('pointerdown',function(e){var t=tipTarget(e);if(t)showTip(t,e.clientX,e.clientY);else hideTip();});
+document.addEventListener('focusin',function(e){var t=tipTarget(e);if(t){var b=t.getBoundingClientRect();showTip(t,b.left+b.width/2,b.top);}});
+document.addEventListener('focusout',hideTip);
+window.addEventListener('scroll',hideTip,{passive:true});
+
+/* ---------- charts ---------- */
+function niceTicks(max,n){
+  if(!(max>0))max=1;var raw=max/(n||4),p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;
+  var step=(m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10)*p,out=[];
+  for(var v=0;v<max-step*1e-6;v+=step)out.push(v);out.push(out.length*step);return out;
+}
+function tickFmt(ticks){var step=ticks[1]||1,d=0;while(d<3&&Math.abs(step*Math.pow(10,d)-Math.round(step*Math.pow(10,d)))>1e-9)d++;return function(v){return v.toFixed(d);};}
+function setHtml(el,h){if(el.__h!==h){el.innerHTML=h;el.__h=h;}}
+function width(el){return Math.max(260,Math.floor(el.clientWidth||el.parentNode.clientWidth||600));}
+function barH(x0,x1,y,h){var r=Math.min(4,(x1-x0));return 'M'+x0+' '+y+'H'+(x1-r)+'Q'+x1+' '+y+' '+x1+' '+(y+r)+'V'+(y+h-r)+'Q'+x1+' '+(y+h)+' '+(x1-r)+' '+(y+h)+'H'+x0+'Z';}
+function barV(x,w,y0,y1){var r=Math.min(4,(y0-y1));return 'M'+x+' '+y0+'V'+(y1+r)+'Q'+x+' '+y1+' '+(x+r)+' '+y1+'H'+(x+w-r)+'Q'+(x+w)+' '+y1+' '+(x+w)+' '+(y1+r)+'V'+y0+'Z';}
+
+function chartRank(el,list,cap){
+  if(!list.length){el.innerHTML='<p class="empty">輸入原始重量與充氫後重量後,這裡會列出每支氫棒的含氫量。</p>';return;}
+  var W=width(el),rowH=24,padL=54,padR=54,padT=cap?24:6,padB=24,H=padT+list.length*rowH+padB;
+  var mx=Math.max.apply(null,list.map(function(d){return d.content;}).concat([cap||0,0.01]));
+  var tk=niceTicks(mx*1.04,4),xm=tk[tk.length-1],tf=tickFmt(tk),pw=W-padL-padR;
+  function x(v){return padL+pw*Math.max(0,v)/xm;}
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="含氫量排行長條圖">';
+  tk.forEach(function(v){s+='<line x1="'+x(v)+'" x2="'+x(v)+'" y1="'+padT+'" y2="'+(H-padB)+'" stroke="var(--line)"/><text x="'+x(v)+'" y="'+(H-7)+'" text-anchor="middle">'+tf(v)+'</text>';});
+  s+='<line x1="'+padL+'" x2="'+padL+'" y1="'+padT+'" y2="'+(H-padB)+'" stroke="var(--axis)"/>';
+  list.forEach(function(d,i){
+    var y=padT+i*rowH,x1=x(d.content),col=d.status==='charged'?'var(--data)':'var(--mute)';
+    var tipTxt=f2(d.content)+' g\n'+d.id+' · '+STATUS[d.status]+(d.fill!=null?'\n充滿率 '+pct(d.fill):'');
+    s+='<text class="id" x="'+(padL-8)+'" y="'+(y+rowH/2+4)+'" text-anchor="end">'+esc(d.id)+'</text>';
+    s+='<rect class="hit" tabindex="0" x="0" y="'+y+'" width="'+W+'" height="'+rowH+'" data-tip="'+esc(tipTxt)+'"/>';
+    s+='<path class="mk" d="'+barH(padL,Math.max(x1,padL+1),y+5,rowH-10)+'" fill="'+col+'" pointer-events="none"/>';
+    s+='<text class="v" x="'+(x1+6)+'" y="'+(y+rowH/2+4)+'" pointer-events="none">'+f2(d.content)+'</text>';
+  });
+  if(cap){var cx=x(cap),end=cx>W-110;
+    s+='<line x1="'+cx+'" x2="'+cx+'" y1="'+(padT-4)+'" y2="'+(H-padB)+'" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none"/>';
+    s+='<text x="'+(end?cx:cx)+'" y="12" text-anchor="'+(end?'end':'middle')+'">標準容量 '+f2(cap)+' g</text>';}
+  el.innerHTML=s+'</svg>';
+}
+
+function chartLine(el,pts,opt){
+  opt=opt||{};
+  if(!pts.length){el.innerHTML='<p class="empty">'+esc(opt.empty||'還沒有資料')+'</p>';return;}
+  var W=width(el),H=opt.height||180,padL=38,padR=50,padT=16,padB=26,n=pts.length,pw=W-padL-padR,ph=H-padT-padB;
+  var mx=Math.max.apply(null,pts.map(function(p){return p.y;}).concat([opt.ref?opt.ref.v:0]));
+  var tk=niceTicks(mx*1.08,4),ym=tk[tk.length-1],tf=tickFmt(tk);
+  function x(i){return n===1?padL+pw/2:padL+pw*i/(n-1);}
+  function y(v){return padT+ph*(1-v/ym);}
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(opt.label||'折線圖')+'">';
+  tk.forEach(function(v){s+='<line x1="'+padL+'" x2="'+(W-padR)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(v===0?'var(--axis)':'var(--line)')+'"/><text x="'+(padL-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+tf(v)+'</text>';});
+  var maxLab=Math.max(2,Math.floor(pw/58)+1),stepL=Math.max(1,Math.ceil((n-1)/(maxLab-1)));
+  pts.forEach(function(p,i){if(i%stepL===0||i===n-1){if(i!==n-1&&(n-1-i)<stepL*0.6)return;s+='<text x="'+x(i)+'" y="'+(H-7)+'" text-anchor="middle">'+esc(p.label)+'</text>';}});
+  if(opt.ref){var ry=y(opt.ref.v);s+='<line x1="'+padL+'" x2="'+(W-padR)+'" y1="'+ry+'" y2="'+ry+'" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="'+(W-padR)+'" y="'+(ry-7)+'" text-anchor="end">'+esc(opt.ref.label)+'</text>';}
+  var path=pts.map(function(p,i){return (i?'L':'M')+x(i)+' '+y(p.y);}).join('');
+  if(n>1){s+='<path d="'+path+'L'+x(n-1)+' '+y(0)+'L'+x(0)+' '+y(0)+'Z" fill="var(--data)" fill-opacity=".1"/>';
+    s+='<path d="'+path+'" fill="none" stroke="var(--data)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';}
+  s+='<line class="xh" y1="'+padT+'" y2="'+(H-padB)+'" stroke="var(--axis)" visibility="hidden" pointer-events="none"/>';
+  var slice=n===1?pw:pw/(n-1);
+  pts.forEach(function(p,i){
+    s+='<rect class="hit" tabindex="0" x="'+(x(i)-slice/2)+'" y="'+padT+'" width="'+slice+'" height="'+ph+'" data-xh="'+x(i)+'" data-tip="'+esc(p.tip)+'"/>';
+    s+=p.hollow?'<circle class="mk" cx="'+x(i)+'" cy="'+y(p.y)+'" r="4" fill="var(--surface)" stroke="var(--data)" stroke-width="2" pointer-events="none"/>'
+               :'<circle class="mk" cx="'+x(i)+'" cy="'+y(p.y)+'" r="5" fill="var(--data)" stroke="var(--surface)" stroke-width="2" pointer-events="none"/>';
+  });
+  var lp=pts[n-1];s+='<text class="v" x="'+(x(n-1)+9)+'" y="'+(y(lp.y)+4)+'">'+esc(opt.fmt?opt.fmt(lp.y):f2(lp.y))+'</text>';
+  el.innerHTML=s+'</svg>';
+}
+
+function chartUse(el,runs,thr){
+  if(!runs.length){el.innerHTML='<p class="empty">記錄行駛並秤過使用後重量後,這裡會顯示每支氫棒的使用率。</p>';return;}
+  var W=width(el),H=200,padL=38,padR=12,padT=20,padB=26,n=runs.length,pw=W-padL-padR,ph=H-padT-padB,band=pw/n;
+  var mx=Math.max.apply(null,[1].concat(runs.map(function(r){return Math.max.apply(null,r.parts.map(function(p){return p.useRate||0;}));})));
+  var tk=mx>1?niceTicks(mx*100,4):[0,25,50,75,100],ym=tk[tk.length-1],bw=Math.max(4,Math.min(18,(band-8)/2-1));
+  function y(v){return padT+ph*(1-v/ym);}
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="每次行駛的氫棒使用率長條圖">';
+  tk.forEach(function(v){s+='<line x1="'+padL+'" x2="'+(W-padR)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="'+(v===0?'var(--axis)':'var(--line)')+'"/><text x="'+(padL-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'%</text>';});
+  var stepL=Math.max(1,Math.ceil(n/Math.max(2,Math.floor(pw/46))));
+  runs.forEach(function(r,i){
+    var cx=padL+band*(i+0.5);
+    if(i%stepL===0)s+='<text x="'+cx+'" y="'+(H-7)+'" text-anchor="middle">'+esc(r.label)+'</text>';
+    r.parts.forEach(function(p,j){
+      if(p.useRate==null)return;
+      var v=p.useRate*100,low=v<thr,bx=cx+(j===0?-bw-1:1),top=y(Math.max(0,v));
+      s+='<rect class="hit" tabindex="0" x="'+(bx-1)+'" y="'+padT+'" width="'+(bw+2)+'" height="'+ph+'" data-tip="'+esc(Math.round(v)+'%'+(low?'(低於門檻)':'')+'\n'+p.id+' · '+r.label+' '+TYPE[r.type]+'\n用掉 '+f2(p.used)+' g')+'"/>';
+      s+='<path class="mk" d="'+barV(bx,bw,y(0),Math.min(top,y(0)-1))+'" fill="'+(low?'var(--serious)':'var(--data)')+'" pointer-events="none"/>';
+      if(low)s+='<text class="v" x="'+(bx+bw/2)+'" y="'+(top-4)+'" text-anchor="middle" pointer-events="none">低</text>';
+    });
+  });
+  var ty=y(thr);s+='<line x1="'+padL+'" x2="'+(W-padR)+'" y1="'+ty+'" y2="'+ty+'" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none"/><text x="'+(W-padR)+'" y="'+(padT-7)+'" text-anchor="end">虛線:門檻 '+thr+'%</text>';
+  el.innerHTML=s+'</svg>';
+}
+function table(head,rows){
+  return '<table><thead><tr>'+head.map(function(h){return '<th'+(h.r?' class="r"':'')+'>'+esc(h.t)+'</th>';}).join('')+'</tr></thead><tbody>'+
+    rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td'+(head[i].r?' class="r"':'')+'>'+(c&&c.html!=null?c.html:esc(c))+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';
+}
+
+/* ---------- dashboard ---------- */
+function kpi(k,v,unit,d){return '<div class="kpi"><span class="k">'+esc(k)+'</span><span class="v">'+esc(v)+(unit?'<small>'+esc(unit)+'</small>':'')+'</span>'+(d?'<span class="d">'+esc(d)+'</span>':'')+'</div>';}
+function renderDashboard(){
+  var t=state.team,ss=teamSticks(t),rs=teamRuns(t),st=teamStats(t,'all'),set=D.set;
+  var hasData=ss.some(function(s){return s.tare!=null||s.log.length;})||rs.length>0;
+  var ready=isReady();
+  var title,lede='';
+  if(!ready)title='讀取中…';
+  else if(!hasData){title='開始記錄氫棒。';lede='先到「設定」填入隊名與標準容量,再到「秤重」輸入每支氫棒的重量。';}
+  else if(st.ready>0){title=st.ready+' 支氫棒可上場。';lede='可用氫氣合計 '+f2(st.readyG)+' g'+(st.fill!=null?',平均充滿率 '+pct(st.fill):'')+'。每次秤重後自動更新。';}
+  else{title='目前沒有可上場的氫棒。';lede='充氫後到「秤重」輸入充氫後重量,氫棒就會列為可上場。';}
+  $('#dash-kick').textContent=teamName(t);$('#dash-title').textContent=title;$('#dash-lede').textContent=lede;
+  $('#dash-empty').hidden=hasData||!ready;
+  $('#dash-kpis').innerHTML=
+    kpi('可上場氫棒',String(st.ready),'/ 30 支','已充氫、尚未使用')+
+    kpi('可用氫氣',f2(st.readyG),'g','可上場氫棒的含氫量合計')+
+    kpi('平均充滿率',pct(st.fill),'',set.capacity?'標準容量 '+f2(set.capacity)+' g':'到設定填入標準容量後顯示')+
+    kpi('平均使用率',pct(st.use),'','門檻 '+set.useMin+'%')+
+    kpi('每克圈數',f1(st.lapsPerG),'圈/g',st.runs+' 次行駛')+
+    kpi('每克分鐘',f1(st.minPerG),'分/g',st.runs+' 次行駛');
+  /* inventory */
+  var cnt={charged:0,used:0,empty:0,retired:0};ss.forEach(function(s){cnt[s.status]++;});
+  var order=['charged','used','empty','retired'];
+  var scale=set.capacity||Math.max.apply(null,ss.map(function(s){return s.content>0?s.content:0;}).concat([0]))||1;
+  setHtml($('#ch-inv'),ss.map(function(s,i){
+    var has=s.tare!=null&&s.last&&!s.retired&&s.content>0;
+    var h=has?Math.max(.06,Math.min(1,s.content/scale)):0;
+    var tipTxt=s.id+'\n'+STATUS[s.status]+(s.tare!=null&&s.last&&s.content!=null?' · 含氫量 '+f2(s.content)+' g':'')+(s.status==='charged'&&s.fill!=null?'\n充滿率 '+pct(s.fill):'')+(s.tare==null?'\n尚未輸入原始重量':'');
+    return '<button type="button" class="cap c-'+s.status+'" data-stick="'+s.id+'" data-tip="'+esc(tipTxt)+'" aria-label="'+esc(tipTxt.replace(/\n/g,','))+'"><span class="tube"><i style="height:'+(h*100).toFixed(1)+'%;--i:'+i+'"></i></span><span class="no">'+s.id.slice(2)+'</span></button>';
+  }).join(''));
+  $('#rack-legend').innerHTML=order.map(function(k){return '<span><i class="lg-'+k+'"'+(k==='charged'?' style="background:var(--data)"':k==='used'?' style="background:var(--mute)"':'')+'></i>'+STATUS[k]+'<b>'+cnt[k]+'</b></span>';}).join('');
+  $('#tb-inv').innerHTML=table([{t:'狀態'},{t:'支數',r:1}],order.map(function(k){return [STATUS[k],cnt[k]];}));
+  /* rank */
+  var rank=ss.filter(function(s){return s.tare!=null&&!s.retired&&s.last;}).sort(function(a,b){return b.content-a.content||(a.id<b.id?-1:1);});
+  chartRank($('#ch-rank'),rank,set.capacity);
+  $('#tb-rank').innerHTML=table([{t:'氫棒'},{t:'狀態'},{t:'含氫量 (g)',r:1},{t:'充滿率',r:1},{t:'健康度',r:1}],
+    rank.map(function(s){return [s.id,STATUS[s.status],f2(s.content),pct(s.fill),pct(s.health)];}));
+  /* alerts */
+  var al=[];
+  var noTare=ss.filter(function(s){return s.tare==null;}).length;
+  ss.forEach(function(s){if(!s.retired&&s.health!=null&&s.health*100<set.healthMin)al.push('<li><span class="ico s" aria-hidden="true">!</span><span><span class="mono">'+esc(s.id)+'</span> 健康度 '+pct(s.health)+',低於門檻 '+set.healthMin+'%,可能老化</span></li>');});
+  rs.slice(-10).forEach(function(r){r.parts.forEach(function(p){if(p.useRate!=null&&p.useRate*100<set.useMin)al.push('<li><span class="ico" aria-hidden="true">!</span><span>'+esc(fmtYmd(r.date))+' '+TYPE[r.type]+' <span class="mono">'+esc(p.id)+'</span> 使用率 '+pct(p.useRate)+',氫棒還有氫就被換下</span></li>');});});
+  var pend=rs.filter(function(r){return !r.complete;}).length;
+  if(pend)al.push('<li><span class="ico i" aria-hidden="true">i</span><span>'+pend+' 筆行駛還沒秤使用後重量,效率尚未算出</span></li>');
+  if(noTare)al.push('<li><span class="ico i" aria-hidden="true">i</span><span>'+noTare+' 支氫棒尚未輸入原始重量</span></li>');
+  if(!set.capacity)al.push('<li><span class="ico i" aria-hidden="true">i</span><span>尚未設定標準容量,充滿率不會顯示</span></li>');
+  $('#dash-alerts').innerHTML=al.length?al.join(''):'<li><span class="sub">目前沒有需要注意的項目</span></li>';
+  /* use + efficiency */
+  var done=rs.filter(function(r){return r.parts.some(function(p){return p.useRate!=null;});});
+  chartUse($('#ch-use'),done.slice(-10).map(function(r){return {label:fmtYmd(r.date),type:r.type,parts:r.parts};}),set.useMin);
+  $('#tb-use').innerHTML=table([{t:'日期'},{t:'類型'},{t:'氫棒'},{t:'使用量 (g)',r:1},{t:'使用率',r:1}],
+    [].concat.apply([],done.slice(-10).map(function(r){return r.parts.filter(function(p){return p.useRate!=null;}).map(function(p){return [fmtYmd(r.date),TYPE[r.type],p.id,f2(p.used),pct(p.useRate)];});})));
+  var eff=rs.filter(function(r){return r.complete&&r.total>0;});
+  function pts(key,unit){return eff.filter(function(r){return r[key]!=null;}).map(function(r){return {label:fmtYmd(r.date),y:r[key],hollow:r.type!=='race',tip:f1(r[key])+' '+unit+'\n'+fmtYmd(r.date)+' '+TYPE[r.type]+'\n'+(key==='lapsPerG'?r.laps+' 圈':f1(r.minutes)+' 分')+' ÷ '+f2(r.total)+' g'};});}
+  chartLine($('#ch-laps'),pts('lapsPerG','圈/g'),{label:'每克圈數趨勢',fmt:f1,empty:'記錄圈數並秤過 2 支氫棒的使用後重量後,這裡會顯示趨勢。'});
+  chartLine($('#ch-mins'),pts('minPerG','分/g'),{label:'每克分鐘趨勢',fmt:f1,empty:'記錄行駛時間並秤過 2 支氫棒的使用後重量後,這裡會顯示趨勢。'});
+  $('#tb-eff').innerHTML=table([{t:'日期'},{t:'類型'},{t:'圈數',r:1},{t:'時間 (分)',r:1},{t:'使用量 (g)',r:1},{t:'圈/g',r:1},{t:'分/g',r:1}],
+    eff.map(function(r){return [fmtYmd(r.date),TYPE[r.type],r.laps==null?'—':r.laps,f1(r.minutes),f2(r.total),f1(r.lapsPerG),f1(r.minPerG)];}));
+}
+
+/* ---------- weigh list ---------- */
+var NEXT_LABEL={tare:'原始重量 (g)',charged:'充氫後重量 (g)',used:'使用後重量 (g)'};
+function buildRows(){
+  var box=$('#weigh-rows');$$('.row',box).forEach(function(r){r.remove();});
+  stickIds(state.team).forEach(function(id){
+    var r=document.createElement('div');r.className='row';r.dataset.id=id;
+    r.innerHTML='<button type="button" class="sid" aria-label="查看 '+id+' 的歷史紀錄">'+id+'</button><span class="st"><span class="pill"></span></span>'+
+      '<span class="m c"><small>含氫量</small><b></b></span><span class="m f"><small>充滿率</small><b></b></span><span class="m h"><small>健康度</small><b class="hl"></b></span>'+
+      '<form class="entry" novalidate><label for="w-'+id+'"></label><input id="w-'+id+'" type="number" inputmode="decimal" step="0.01" min="0" autocomplete="off"><button class="btn sm" type="submit">儲存</button><div class="msg" aria-live="polite"></div></form>';
+    box.appendChild(r);
+  });
+  box.dataset.team=state.team;
+}
+function linkRunFor(s){
+  var rs=teamRuns(s.team),hit=null;
+  rs.forEach(function(r){if(r.parts.some(function(p){return p.id===s.id&&p.used==null;}))hit=r;});
+  return hit;
+}
+function renderWeigh(){
+  var box=$('#weigh-rows');if(box.dataset.team!==state.team)buildRows();
+  $('#weigh-kick').textContent=teamName(state.team);
+  var off=!canEdit();
+  $$('.row',box).forEach(function(r){
+    var s=D.sticks[r.dataset.id],pill=$('.pill',r);
+    pill.className='pill '+s.status;pill.textContent=STATUS[s.status];
+    $('.c b',r).textContent=s.content==null?'—':f2(s.content)+' g';
+    $('.f b',r).textContent=pct(s.fill);
+    $('.h b',r).textContent=pct(s.health);
+    r.classList.toggle('low',!s.retired&&s.health!=null&&s.health*100<D.set.healthMin);
+    var lab=$('label',r),inp=$('input',r),btn=$('.entry button',r),msg=$('.msg',r);
+    lab.textContent=s.retired?'已停用,不需秤重':NEXT_LABEL[s.next];
+    r.dataset.next=s.next;
+    inp.disabled=btn.disabled=off||s.retired||r.dataset.busy==='1';
+    if(!msg.classList.contains('err')&&!msg.classList.contains('ok')){
+      var hint='';
+      if(!s.retired&&s.next==='used'){var lr=linkRunFor(s);hint='充氫後 '+f2(s.last.cw)+' g'+(lr?';會記入 '+fmtYmd(lr.date)+' '+TYPE[lr.type]+'的行駛':'');}
+      else if(!s.retired&&s.next==='charged'&&s.tare!=null)hint='原始 '+f2(s.tare)+' g';
+      msg.textContent=hint;
+    }
+  });
+}
+function validateWeigh(s,kind,w){
+  if(w==null)return '請輸入大於 0 的重量';
+  if(kind==='tare')return null;
+  if(s.tare==null)return '請先輸入這支氫棒的原始重量';
+  if(kind==='c'){
+    if(w<s.tare)return '充氫後重量不能小於原始重量 '+f2(s.tare)+' g';
+    if(D.set.capacity&&w-s.tare>D.set.capacity*2)return '含氫量 '+f2(w-s.tare)+' g 超過標準容量的 2 倍,請確認數字';
+  }else{
+    if(!s.last||s.last.uw!=null)return '這支氫棒沒有尚未使用的充氫紀錄,請先記錄充氫後重量';
+    if(w>s.last.cw)return '使用後重量不能大於充氫後重量 '+f2(s.last.cw)+' g';
+    if(w<s.tare-0.05)return '使用後重量低於原始重量 '+f2(s.tare)+' g,請確認數字';
+  }
+  return null;
+}
+function onRowSubmit(e){
+  var form=e.target.closest('form.entry');if(!form)return;e.preventDefault();
+  var row=form.closest('.row'),s=D.sticks[row.dataset.id],inp=$('input',form),msg=$('.msg',form);
+  if(!canEdit()){toast(state.demo?'示範資料不會儲存,請先關閉示範資料':'目前無法儲存');return;}
+  var w=posNum(inp.value),kind=s.next==='tare'?'tare':s.next==='used'?'u':'c';
+  var err=validateWeigh(s,kind,w);
+  if(err){msg.className='msg err';msg.textContent=err;return;}
+  w=r2(w);row.dataset.busy='1';inp.disabled=$('button',form).disabled=true;msg.className='msg';msg.textContent='儲存中…';
+  var run=kind==='u'?linkRunFor(s):null;
+  var p=kind==='tare'?mutateStick(s.id,function(d){d.tare=w;}):mutateStick(s.id,function(d){var en={id:uid(),k:kind,w:w,t:new Date().toISOString()};if(run)en.run=run.id;d.log.push(en);});
+  p.then(function(){
+    row.dataset.busy='';inp.value='';msg.className='msg ok';msg.textContent='已儲存 '+NEXT_LABEL[kind==='tare'?'tare':kind==='u'?'used':'charged'].replace(' (g)','')+' '+f2(w)+' g';
+    setTimeout(function(){msg.className='msg';schedule();},2600);
+    schedule();
+    var nx=row.nextElementSibling,ae=document.activeElement;
+    if(nx&&(ae===document.body||ae===inp||ae===$('button',form))){var ni=$('input',nx);if(ni&&!ni.disabled)ni.focus();}
+  }).catch(function(er){row.dataset.busy='';msg.className='msg err';msg.textContent=writeErr(er);schedule();});
+}
+
+/* ---------- stick detail ---------- */
+function openDetail(id){state.detail=id;var s=D.sticks[id];
+  $('#d-tare').value=s.tare==null?'':s.tare;$('#d-note').value=s.note;$('#d-retired').value=s.retired?'1':'0';
+  $('#d-form-msg').textContent='';$('#d-add-msg').textContent='';$('#d-add-w').value='';
+  schedule();window.scrollTo(0,0);}
+function renderDetail(){
+  var s=D.sticks[state.detail];if(!s||s.team!==state.team){state.detail=null;return;}
+  $('#d-id').textContent=s.id;var pill=$('#d-status');pill.className='pill '+s.status;pill.textContent=STATUS[s.status];
+  var uses=s.cycles.map(function(c){return c.useRate;}).filter(function(v){return v!=null;});
+  $('#d-stats').innerHTML=[['原始重量',s.tare==null?'—':f2(s.tare)+' g'],['目前含氫量',s.content==null?'—':f2(s.content)+' g'],['充滿率',pct(s.fill)],['健康度',pct(s.health)],['充氫次數',s.cycles.length+' 次'],['平均使用率',pct(avg(uses))]]
+    .map(function(x){return '<div><span>'+x[0]+'</span><b>'+esc(x[1])+'</b></div>';}).join('');
+  var pts=[];s.cycles.forEach(function(c,i){if(c.content!=null)pts.push({label:'第 '+(i+1)+' 次',y:c.content,tip:f2(c.content)+' g\n第 '+(i+1)+' 次充氫 · '+fmtTime(c.ct)+(D.set.capacity?'\n充滿率 '+pct(c.content/D.set.capacity):'')});});
+  chartLine($('#ch-health'),pts,{label:s.id+' 每次充氫後的含氫量',ref:D.set.capacity?{v:D.set.capacity,label:'標準容量 '+f2(D.set.capacity)+' g'}:null,empty:'記錄充氫後重量後,這裡會顯示每次充氫的含氫量。'});
+  var off=!canEdit(),rows=[];
+  s.cycles.forEach(function(c){
+    rows.push({t:c.ct,cells:[fmtTime(c.ct),KIND.c,f2(c.cw),c.content==null?'—':'含氫量 '+f2(c.content)+' g','',{html:delBtn(c.cid,off)}]});
+    if(c.uw!=null){var run=null;D.runs.forEach(function(r){if(r.id===c.run)run=r;});
+      rows.push({t:c.ut,cells:[fmtTime(c.ut),KIND.u,f2(c.uw),'使用量 '+f2(c.used)+' g · 使用率 '+pct(c.useRate),run?fmtYmd(run.date)+' '+TYPE[run.type]:'',{html:delBtn(c.uid,off)}]});}
+  });
+  rows.sort(function(a,b){return a.t<b.t?1:-1;});
+  $('#d-log').innerHTML=rows.length?table([{t:'時間'},{t:'種類'},{t:'重量 (g)',r:1},{t:'換算'},{t:'行駛'},{t:''}],rows.map(function(r){return r.cells;})):'<p class="empty">這支氫棒還沒有秤重紀錄。</p>';
+  $$('#d-form input,#d-form select,#d-form button,#d-add input,#d-add select,#d-add button').forEach(function(el){el.disabled=off;});
+}
+function delBtn(id,off){return '<button type="button" class="btn sm danger" data-del="'+esc(id)+'"'+(off?' disabled':'')+'>刪除</button>';}
+function armed(btn,label){
+  if(btn.dataset.armed==='1')return true;
+  btn.dataset.armed='1';var old=btn.textContent;btn.textContent=label;
+  setTimeout(function(){if(btn.isConnected){btn.dataset.armed='';btn.textContent=old;}},3500);return false;
+}
+
+/* ---------- runs ---------- */
+function runOptions(sel,other){
+  if(document.activeElement===sel)return;
+  var cur=sel.value,opts=['<option value="">選擇氫棒</option>'];
+  teamSticks(state.team).forEach(function(s){
+    if(s.retired||s.tare==null||!s.last)return;
+    var linked=s.last.run&&D.runs.some(function(r){return r.id===s.last.run;});
+    var ok=s.status==='charged'||(s.status==='used'&&!linked);
+    if(!ok)return;
+    opts.push('<option value="'+s.id+'">'+s.id+(s.status==='charged'?'(已充氫 '+f2(s.last.content)+' g)':'(已秤使用後)')+'</option>');
+  });
+  sel.innerHTML=opts.join('');sel.value=cur;if(sel.value!==cur)sel.value='';
+}
+function renderRuns(){
+  $('#runs-kick').textContent=teamName(state.team);
+  runOptions($('#r-s1'));runOptions($('#r-s2'));
+  var off=!canEdit();
+  $$('#run-form input,#run-form select,#run-form button').forEach(function(el){el.disabled=off;});
+  var rs=teamRuns(state.team).slice().reverse();
+  $('#run-list').innerHTML=rs.length?table([{t:'日期'},{t:'類型'},{t:'氫棒'},{t:'圈數',r:1},{t:'時間 (分)',r:1},{t:'使用量 (g)',r:1},{t:'使用率'},{t:'圈/g',r:1},{t:'分/g',r:1},{t:'備註'},{t:''}],
+    rs.map(function(r){return [fmtYmd(r.date),TYPE[r.type],{html:r.parts.map(function(p){return '<span class="mono">'+esc(p.id)+'</span>';}).join('、')},
+      r.laps==null?'—':r.laps,f1(r.minutes),r.complete?f2(r.total):{html:'<span class="sub">待秤重</span>'},
+      r.parts.map(function(p){return pct(p.useRate);}).join(' / '),f1(r.lapsPerG),f1(r.minPerG),r.note,
+      {html:'<button type="button" class="btn sm danger" data-delrun="'+esc(r.id)+'"'+(off?' disabled':'')+'>刪除</button>'}];}))
+    :'<p class="empty">還沒有行駛紀錄。</p>';
+}
+function onRunSubmit(e){
+  e.preventDefault();var msg=$('#run-msg');
+  function fail(t){msg.className='formmsg wide err';msg.textContent=t;}
+  if(!canEdit()){toast(state.demo?'示範資料不會儲存,請先關閉示範資料':'目前無法儲存');return;}
+  var date=$('#r-date').value,s1=D.sticks[$('#r-s1').value],s2=D.sticks[$('#r-s2').value];
+  var laps=nonNeg($('#r-laps').value),mins=nonNeg($('#r-min').value);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return fail('請選擇日期');
+  if(!s1||!s2)return fail('請選擇 2 支氫棒');
+  if(s1.id===s2.id)return fail('2 支氫棒不能是同一支');
+  if(laps==null&&mins==null)return fail('請至少輸入圈數或行駛時間');
+  var ws=[$('#r-w1').value,$('#r-w2').value].map(posNum),ss=[s1,s2];
+  for(var i=0;i<2;i++){
+    if(ss[i].status==='used'){if(ws[i]!=null)return fail(ss[i].id+' 已經秤過使用後重量,請把這一格留空');continue;}
+    if(ws[i]!=null){var er=validateWeigh(ss[i],'u',ws[i]);if(er)return fail(ss[i].id+':'+er);}
+  }
+  var ref=db.collection('runs').doc(),rid=ref.id,now=new Date().toISOString();
+  var body={team:state.team,date:date,type:$('#r-type').value==='race'?'race':'practice',laps:laps==null?null:Math.round(laps),minutes:mins==null?null:Math.round(mins*10)/10,sticks:[s1.id,s2.id],note:$('#r-note').value.trim().slice(0,200),createdAt:now};
+  var btn=$('#run-form button[type=submit]');btn.disabled=true;msg.className='formmsg wide';msg.textContent='儲存中…';
+  ref.set(body).then(function(){
+    return Promise.all(ss.map(function(s,i){
+      if(s.status==='used'){var uidx=s.last.uid;return mutateStick(s.id,function(d){d.log.forEach(function(en){if(en.id===uidx)en.run=rid;});});}
+      if(ws[i]!=null){var w=r2(ws[i]);return mutateStick(s.id,function(d){d.log.push({id:uid(),k:'u',w:w,t:new Date().toISOString(),run:rid});});}
+      return null;
+    }));
+  }).then(function(){
+    btn.disabled=false;msg.textContent='已儲存。'+((ws[0]==null&&s1.status!=='used')||(ws[1]==null&&s2.status!=='used')?'還沒秤的氫棒,之後到「秤重」輸入使用後重量即可。':'');
+    ['#r-laps','#r-min','#r-w1','#r-w2','#r-note'].forEach(function(q){$(q).value='';});$('#r-s1').value='';$('#r-s2').value='';schedule();
+  }).catch(function(er){btn.disabled=false;fail(writeErr(er));});
+}
+
+/* ---------- compare ---------- */
+function renderCompare(){
+  var a=teamStats('A',state.range),b=teamStats('B',state.range),na=teamName('A'),nb=teamName('B');
+  $('#c-kick').textContent=na+' 與 '+nb;
+  $('#c-legend').innerHTML='<span><i class="sw-a"></i>'+esc(na)+'</span><span><i class="sw-b"></i>'+esc(nb)+'</span>';
+  var M=[['平均充滿率','fill',pct,'充氫後含氫量 ÷ 標準容量'],['平均使用率','use',pct,'使用量 ÷ 充氫後含氫量'],['每克圈數','lapsPerG',function(v){return v==null?'—':f1(v)+' 圈/g';},'總圈數 ÷ 總使用量'],
+    ['每克分鐘','minPerG',function(v){return v==null?'—':f1(v)+' 分/g';},'總行駛時間 ÷ 總使用量'],['平均健康度','health',pct,'使用中氫棒的健康度平均,不受期間影響'],['可上場氫棒','ready',function(v){return v+' 支';},'目前已充氫的支數,不受期間影響']];
+  $('#c-panels').innerHTML=M.map(function(m){
+    var va=a[m[1]],vb=b[m[1]],mx=Math.max(va||0,vb||0,1e-9);
+    function bar(cls,nm,v){return '<div class="bar '+cls+'" tabindex="0" data-tip="'+esc(m[2](v)+'\n'+nm+' · '+m[0])+'"><span class="nm">'+esc(nm)+'</span><span class="tr">'+(v==null?'':'<span class="fl" style="width:'+Math.max(0,v/mx*100)+'%"></span>')+'</span><span class="vl">'+esc(m[2](v))+'</span></div>';}
+    return '<div class="card"><header><h2>'+m[0]+'<span class="demo-tag">示範資料</span></h2><p class="sub">'+m[3]+'</p></header><div class="bars">'+bar('a',na,va)+bar('b',nb,vb)+'</div></div>';
+  }).join('');
+  $('#c-table').innerHTML=table([{t:'指標'},{t:na,r:1},{t:nb,r:1}],M.map(function(m){return [m[0],m[2](a[m[1]]),m[2](b[m[1]])];}).concat([['計入的行駛次數',a.runs,b.runs]]));
+}
+function csvCell(v){v=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+function csv(rows){return '﻿'+rows.map(function(r){return r.map(csvCell).join(',');}).join('\r\n');}
+function csvWeigh(){
+  var rows=[['隊伍','氫棒','時間','種類','重量(g)','原始重量(g)','含氫量(g)','使用量(g)','使用率(%)','行駛日期']];
+  ALL_IDS.forEach(function(id){var s=D.sticks[id];s.cycles.forEach(function(c){
+    rows.push([teamName(s.team),id,c.ct,KIND.c,f2(c.cw),s.tare==null?'':f2(s.tare),c.content==null?'':f2(c.content),'','','']);
+    if(c.uw!=null){var run=null;D.runs.forEach(function(r){if(r.id===c.run)run=r;});
+      rows.push([teamName(s.team),id,c.ut,KIND.u,f2(c.uw),s.tare==null?'':f2(s.tare),s.tare==null?'':f2(c.uw-s.tare),f2(c.used),c.useRate==null?'':Math.round(c.useRate*100),run?run.date:'']);}
+  });});
+  return csv(rows);
+}
+function csvRuns(){
+  var rows=[['隊伍','日期','類型','圈數','時間(分)','氫棒1','使用量1(g)','使用率1(%)','氫棒2','使用量2(g)','使用率2(%)','總使用量(g)','圈/g','分/g','備註']];
+  D.runs.forEach(function(r){var p=r.parts,row=[teamName(r.team),r.date,TYPE[r.type],r.laps==null?'':r.laps,r.minutes==null?'':r.minutes];
+    for(var i=0;i<2;i++){var x=p[i];row.push(x?x.id:'',x&&x.used!=null?f2(x.used):'',x&&x.useRate!=null?Math.round(x.useRate*100):'');}
+    row.push(r.total==null?'':f2(r.total),r.lapsPerG==null?'':f1(r.lapsPerG),r.minPerG==null?'':f1(r.minPerG),r.note);rows.push(row);});
+  return csv(rows);
+}
+function exportCsv(name,text){
+  function fallback(why){$('#x-out').hidden=false;$('#x-out-msg').textContent=why;$('#x-text').value=text.replace(/^﻿/,'');}
+  if(!(window.claude&&window.claude.use)){
+    try{var a=document.createElement('a'),u=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u);},2000);toast('已匯出 '+name);}
+    catch(e){fallback('無法下載檔案,請複製下方內容貼到試算表。');}
+    return;
+  }
+  var use=window.claude.use('downloads');
+  Promise.resolve(use).then(function(dl){
+    if(!dl)return fallback('這個檢視無法直接下載檔案,請複製下方內容貼到試算表。');
+    return dl.save({filename:name,data:text}).then(function(){toast('已匯出 '+name);}).catch(function(er){
+      if(er&&er.code==='declined')return;fallback('無法下載檔案,請複製下方內容貼到試算表。');});
+  }).catch(function(){fallback('無法下載檔案,請複製下方內容貼到試算表。');});
+}
+
+/* ---------- setup ---------- */
+function fillSetup(force){
+  if(state.setDirty&&!force)return;var s=D.set;
+  $('#s-a').value=s.teamA;$('#s-b').value=s.teamB;$('#s-cap').value=s.capacity==null?'':s.capacity;$('#s-health').value=s.healthMin;$('#s-use').value=s.useMin;
+}
+function renderSetup(){fillSetup(false);var off=!canEdit();$$('#set-form input,#set-form button').forEach(function(el){el.disabled=off;});}
+function onSetSubmit(e){
+  e.preventDefault();var msg=$('#set-msg');
+  if(!canEdit()){toast(state.demo?'示範資料不會儲存,請先關閉示範資料':'目前無法儲存');return;}
+  var capRaw=$('#s-cap').value.trim(),cap=posNum(capRaw),h=posNum($('#s-health').value),u=posNum($('#s-use').value);
+  function fail(t){msg.className='formmsg wide err';msg.textContent=t;}
+  if(capRaw!==''&&cap==null)return fail('標準容量請輸入大於 0 的數字,或留空');
+  if(h==null||h>100||u==null||u>100)return fail('警示門檻請輸入 1 到 100 之間的數字');
+  var body={teamA:$('#s-a').value.trim().slice(0,20)||DEFAULTS.teamA,teamB:$('#s-b').value.trim().slice(0,20)||DEFAULTS.teamB,capacity:cap,healthMin:Math.round(h),useMin:Math.round(u)};
+  msg.className='formmsg wide';msg.textContent='儲存中…';
+  db.doc('meta/settings').set(body).then(function(){state.setDirty=false;msg.textContent='已儲存設定';schedule();}).catch(function(er){fail(writeErr(er));});
+}
+
+/* ---------- store ---------- */
+var queues={};
+function mutateStick(id,fn){
+  var run=function(){
+    var ref=db.doc('sticks/'+id);
+    return ref.get().then(function(snap){
+      var cur=snap.exists?JSON.parse(JSON.stringify(snap.data())):{};
+      var d={team:id.charAt(0),tare:cur.tare==null?null:cur.tare,retired:!!cur.retired,note:typeof cur.note==='string'?cur.note:'',log:Array.isArray(cur.log)?cur.log:[]};
+      fn(d);d.updatedAt=new Date().toISOString();
+      return ref.set(d);
+    });
+  };
+  var p=(queues[id]||Promise.resolve()).then(run,run);
+  queues[id]=p.catch(function(){});
+  return p;
+}
+function writeErr(er){
+  var c=er&&er.code;
+  if(c==='invalid_argument')return '無法儲存:你可能沒有輸入權限,請擁有者把你設為協作者';
+  if(c==='quota_exceeded')return '無法儲存:資料庫已滿';
+  if(c==='revoked'||c==='not_granted')return '無法儲存:這個檢視已失去資料庫連線,請重新開啟頁面';
+  return '儲存失敗,請稍後再試一次';
+}
+function canEdit(){return !state.demo&&!!db&&state.conn!=='none';}
+function isReady(){return state.demo||(state.loaded.sticks&&state.loaded.runs&&state.loaded.meta)||state.conn==='none'||state.conn==='slow';}
+/* outside Claude (for example on GitHub Pages) there is no shared database: keep the same document shapes in this browser's localStorage */
+function localDb(){
+  var KEY='h2gp-data-v1',subs=[];
+  localStorage.setItem('h2gp-probe','1');localStorage.removeItem('h2gp-probe');
+  function load(){try{var o=JSON.parse(localStorage.getItem(KEY)||'{}');return o&&typeof o==='object'?o:{};}catch(e){return {};}}
+  function emit(){subs.forEach(function(f){f();});}
+  function snapDoc(col,id,o){var v=(o||load())[col];v=v?v[id]:undefined;return {id:id,exists:v!=null,data:function(){return v==null?undefined:JSON.parse(JSON.stringify(v));},metadata:{fromCache:false}};}
+  function put(col,id,d){
+    try{var o=load();o[col]=o[col]||{};if(d===undefined)delete o[col][id];else o[col][id]=JSON.parse(JSON.stringify(d));localStorage.setItem(KEY,JSON.stringify(o));}
+    catch(e){return Promise.reject({code:'quota_exceeded'});}
+    emit();return Promise.resolve();
+  }
+  function docRef(col,id){return {id:id,
+    get:function(){return Promise.resolve(snapDoc(col,id));},
+    set:function(d){return put(col,id,d);},
+    delete:function(){return put(col,id,undefined);},
+    onSnapshot:function(cb){var f=function(){cb(snapDoc(col,id));};subs.push(f);setTimeout(f,0);}};}
+  window.addEventListener('storage',function(e){if(e.key===KEY)emit();});
+  return {
+    doc:function(p){var a=String(p).split('/');return docRef(a[0],a[1]);},
+    collection:function(c){return {
+      doc:function(id){return docRef(c,id||uid());},
+      onSnapshot:function(cb){var f=function(){var o=load(),m=o[c]||{};cb({docs:Object.keys(m).map(function(id){return snapDoc(c,id,o);}),metadata:{fromCache:false}});};subs.push(f);setTimeout(f,0);}};}
+  };
+}
+function connect(){
+  var tries=0,host=location.hostname||'';
+  var inClaude=/claude|anthropic/i.test(host);
+  var plainSite=location.protocol==='file:'||/(^|\.)github\.io$|^localhost$|^127\.0\.0\.1$/i.test(host);
+  var limit=inClaude?100:plainSite?5:40;
+  (function wait(){
+    if(window.claude&&window.claude.use)return go();
+    if(++tries>limit){
+      if(inClaude){state.conn='none';schedule();return;}
+      try{attach(localDb(),null);state.local=true;}catch(e){state.conn='none';}
+      schedule();return;
+    }
+    setTimeout(wait,100);
+  })();
+  function attach(x,slow){
+    db=x;
+    function ok(key,fromCache){state.loaded[key]=true;if(!fromCache&&state.loaded.sticks&&state.loaded.runs&&state.loaded.meta){clearTimeout(slow);state.conn='ok';}schedule();}
+    function bad(){clearTimeout(slow);state.conn='none';schedule();}
+    db.collection('sticks').onSnapshot(function(snap){var o={};snap.docs.forEach(function(d){o[d.id]=d.data();});state.live.sticks=o;ok('sticks',snap.metadata&&snap.metadata.fromCache);},bad);
+    db.collection('runs').onSnapshot(function(snap){var o={};snap.docs.forEach(function(d){o[d.id]=d.data();});state.live.runs=o;ok('runs',snap.metadata&&snap.metadata.fromCache);},bad);
+    db.doc('meta/settings').onSnapshot(function(snap){state.live.settings=snap.exists?snap.data():{};ok('meta',snap.metadata&&snap.metadata.fromCache);},bad);
+  }
+  function go(){
+    var slow=setTimeout(function(){if(state.conn==='connecting'){state.conn='slow';schedule();}},10000);
+    Promise.resolve(window.claude.use('db')).then(function(x){
+      if(!x){clearTimeout(slow);state.conn='none';schedule();return;}
+      attach(x,slow);
+    }).catch(function(){clearTimeout(slow);state.conn='none';schedule();});
+  }
+}
+
+/* ---------- shell ---------- */
+var raf=0;
+function schedule(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;render();});}
+function render(){
+  D=derive(currentData());
+  document.body.classList.toggle('demo',state.demo);
+  $$('.teamsw button').forEach(function(b){var t=b.dataset.team;b.textContent=teamName(t);b.setAttribute('aria-pressed',String(t===state.team));});
+  $$('nav a').forEach(function(a){if(a.getAttribute('href')==='#'+state.view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  VIEWS.forEach(function(v){$('#v-'+v).classList.toggle('on',v===state.view);});
+  var bn='';
+  if(state.demo)bn='<div class="note"><span><strong>目前顯示的是示範資料</strong>,數字是模擬的,不會儲存,也無法輸入。</span><button type="button" class="btn sm" data-demo-off>關閉示範資料</button></div>';
+  else if(state.conn==='none')bn='<div class="note warn"><span><strong>這個檢視無法連線資料庫</strong>,無法輸入或讀取紀錄。請登入後從 Claude 開啟這個頁面。</span></div>';
+  else if(state.conn==='slow')bn='<div class="note warn"><span>資料庫還沒有回應,畫面上的內容可能不是最新的。</span></div>';
+  else if(state.conn==='connecting')bn='<div class="note"><span>正在讀取資料…</span></div>';
+  else if(state.local&&!state.localSeen)bn='<div class="note"><span><strong>單機模式</strong>:資料只存在這台裝置的瀏覽器,不會和其他裝置同步;清除瀏覽器資料會一併刪除。</span><button type="button" class="btn sm" data-local-ok>知道了</button></div>';
+  if($('#banner').dataset.k!==bn){$('#banner').innerHTML=bn;$('#banner').dataset.k=bn;}
+  $('#demo-btn').textContent=state.demo?'關閉示範資料':'看示範資料';
+  $('#foot-mode').textContent=state.demo?'目前顯示示範資料':state.local?'單機模式:資料儲存在這台裝置的瀏覽器':state.conn==='ok'?'資料儲存在共用資料庫':'';
+  $('#who-text').textContent=state.local?'目前是單機模式:這個頁面不是從 Claude 開啟的,資料只存在這台裝置的瀏覽器,任何用這台裝置開啟頁面的人都能輸入,但不會和其他裝置同步。要多人共用同一份資料,請從 Claude 開啟並分享這個頁面。':'資料存在這個頁面的共用資料庫。擁有者從分享選單分享後,具備協作者以上權限的成員可以輸入與修改,其他人只能查看。';
+  if(state.view==='dashboard')renderDashboard();
+  else if(state.view==='weigh'){
+    if(state.detail)renderDetail();
+    $('#weigh-list').hidden=!!state.detail;$('#stick-detail').hidden=!state.detail;
+    if(!state.detail)renderWeigh();
+  }
+  else if(state.view==='runs')renderRuns();
+  else if(state.view==='compare')renderCompare();
+  else renderSetup();
+}
+function route(){var h=(location.hash||'').replace('#','');state.view=VIEWS.indexOf(h)>=0?h:'dashboard';if(state.view!=='weigh')state.detail=null;schedule();}
+function setDemo(on){state.demo=on;state.detail=null;state.setDirty=false;schedule();}
+
+window.addEventListener('hashchange',route);
+var rz=0;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(schedule,150);});
+$$('.teamsw button').forEach(function(b){b.addEventListener('click',function(){state.team=b.dataset.team;state.detail=null;try{localStorage.setItem('h2gp-team',state.team);}catch(e){}schedule();});});
+$('#demo-btn').addEventListener('click',function(){setDemo(!state.demo);});
+$('#banner').addEventListener('click',function(e){
+  if(e.target.closest('[data-demo-off]'))setDemo(false);
+  if(e.target.closest('[data-local-ok]')){state.localSeen=true;try{localStorage.setItem('h2gp-local-seen','1');}catch(er){}schedule();}
+});
+$('#ch-inv').addEventListener('click',function(e){var b=e.target.closest('[data-stick]');if(!b)return;hideTip();state.view='weigh';openDetail(b.dataset.stick);location.hash='weigh';});
+$('#weigh-rows').addEventListener('submit',onRowSubmit);
+$('#weigh-rows').addEventListener('input',function(e){var m=e.target.closest('.entry');if(m){var x=$('.msg',m);if(x.classList.contains('err')){x.className='msg';schedule();}}});
+$('#weigh-rows').addEventListener('click',function(e){var b=e.target.closest('.sid');if(b)openDetail(b.closest('.row').dataset.id);});
+$('#d-back').addEventListener('click',function(){state.detail=null;schedule();});
+$('#d-form').addEventListener('submit',function(e){
+  e.preventDefault();var msg=$('#d-form-msg'),id=state.detail;
+  if(!canEdit()){toast(state.demo?'示範資料不會儲存,請先關閉示範資料':'目前無法儲存');return;}
+  var raw=$('#d-tare').value.trim(),tare=posNum(raw);
+  if(raw!==''&&tare==null){msg.className='formmsg wide err';msg.textContent='原始重量請輸入大於 0 的數字';return;}
+  var note=$('#d-note').value.trim().slice(0,200),ret=$('#d-retired').value==='1';
+  msg.className='formmsg wide';msg.textContent='儲存中…';
+  mutateStick(id,function(d){d.tare=tare==null?null:r2(tare);d.note=note;d.retired=ret;}).then(function(){msg.textContent='已儲存';schedule();}).catch(function(er){msg.className='formmsg wide err';msg.textContent=writeErr(er);});
+});
+$('#d-add').addEventListener('submit',function(e){
+  e.preventDefault();var msg=$('#d-add-msg'),s=D.sticks[state.detail];
+  if(!canEdit()){toast(state.demo?'示範資料不會儲存,請先關閉示範資料':'目前無法儲存');return;}
+  var kind=$('#d-add-kind').value==='u'?'u':'c',w=posNum($('#d-add-w').value),err=validateWeigh(s,kind,w);
+  if(err){msg.className='formmsg wide err';msg.textContent=err;return;}
+  w=r2(w);var run=kind==='u'?linkRunFor(s):null;msg.className='formmsg wide';msg.textContent='儲存中…';
+  mutateStick(s.id,function(d){var en={id:uid(),k:kind,w:w,t:new Date().toISOString()};if(run)en.run=run.id;d.log.push(en);})
+    .then(function(){msg.textContent='已新增 '+KIND[kind]+' '+f2(w)+' g';$('#d-add-w').value='';schedule();}).catch(function(er){msg.className='formmsg wide err';msg.textContent=writeErr(er);});
+});
+$('#d-log').addEventListener('click',function(e){
+  var b=e.target.closest('[data-del]');if(!b||!canEdit())return;
+  if(!armed(b,'確定刪除'))return;
+  var eid=b.dataset.del;b.disabled=true;
+  mutateStick(state.detail,function(d){d.log=d.log.filter(function(en){return String(en.id)!==eid;});}).then(function(){toast('已刪除這筆秤重');schedule();}).catch(function(er){toast(writeErr(er));schedule();});
+});
+$('#run-form').addEventListener('submit',onRunSubmit);
+$('#run-list').addEventListener('click',function(e){
+  var b=e.target.closest('[data-delrun]');if(!b||!canEdit())return;
+  if(!armed(b,'確定刪除'))return;
+  b.disabled=true;db.doc('runs/'+b.dataset.delrun).delete().then(function(){toast('已刪除這筆行駛,氫棒的秤重紀錄仍保留');}).catch(function(er){toast(writeErr(er));schedule();});
+});
+$('#c-range').addEventListener('change',function(e){state.range=e.target.value;schedule();});
+$('#x-weigh').addEventListener('click',function(){exportCsv('h2gp-weighings.csv',csvWeigh());});
+$('#x-runs').addEventListener('click',function(){exportCsv('h2gp-runs.csv',csvRuns());});
+$('#x-copy').addEventListener('click',function(){var t=$('#x-text');try{navigator.clipboard.writeText(t.value).then(function(){toast('已複製');},function(){t.select();toast('請按 Ctrl+C 或長按複製');});}catch(e){t.select();toast('請按 Ctrl+C 或長按複製');}});
+$('#set-form').addEventListener('input',function(){state.setDirty=true;});
+$('#set-form').addEventListener('submit',onSetSubmit);
+$('#r-date').value=today();
+
+route();connect();
+})();
+</script>
+</body>
+</html>
